@@ -1,6 +1,11 @@
 % C-fs formal paper. Build: pdflatex main && bibtex main && pdflatex main && pdflatex main
 \documentclass[sigplan,screen,nonacm]{acmart}
-\usepackage{amsmath,amssymb}
+% acmart selects newtxmath when its optional fonts are available; amssymb can
+% conflict with newer newtxmath (\Bbbk), so load it only in the fallback layout.
+\usepackage{amsmath}
+\makeatletter
+\@ifpackageloaded{newtxmath}{}{\usepackage{amssymb}}
+\makeatother
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{array}

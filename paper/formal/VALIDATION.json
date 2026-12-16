@@ -41,11 +41,11 @@
   "artifacts": {
     "main.pdf": {
       "bytes": 597720,
-      "sha256": "4481687e69609116334e79a0e72984859a35d8335b1fc1267c0f035716b159bd"
+      "sha256": "9c9a17037d88fd7e1fe3a1bf152c033cf5c1083c42edb0407603bd7a9806d302"
     },
     "main.tex": {
-      "bytes": 76702,
-      "sha256": "bebacafca83564257eb67ab64adc563daf691e8088096a32cfd8b3e5add7114b"
+      "bytes": 76933,
+      "sha256": "ee75310fc277fcdfe4d9c08c2abe7688cbc661bfe889afc18bb8202af86959ca"
     },
     "references.bib": {
       "bytes": 9362,

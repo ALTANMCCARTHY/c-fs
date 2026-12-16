@@ -25,7 +25,8 @@ The script rebuilds the figures, compiles the manuscript and bibliography, write
 The checked-in PDF was built with the `acmart` fallback (Computer Modern) fonts: the recorded
 build environment did not provide the optional `libertine`, `zi4`, and `newtxmath` packages.
 A TeX installation that includes those packages will select Libertine instead, which may
-change pagination; the page-count checks in `validate_pdf.py` match the fallback layout.
+change pagination; the source compiles in either configuration, and the page-count checks
+in `validate_pdf.py` match the fallback layout.
 
 ## Publication metadata
 
