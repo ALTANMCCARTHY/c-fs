@@ -1,0 +1,10 @@
+C-fs
+Copyright 2026 Jiawei Zhao
+
+Original C-fs code is licensed under the MIT License (see LICENSE).
+The paper, documentation, and generated result data are licensed under CC BY 4.0
+(see LICENSE-CC-BY-4.0.txt), except where otherwise noted.
+
+Third-party material is listed in THIRD_PARTY_NOTICES.md and remains under its own
+license. The bundled ACM template is covered by LPPL 1.3; its source acmart.dtx and
+license text are included in paper/formal/.

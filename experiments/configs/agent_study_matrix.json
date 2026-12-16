@@ -1,0 +1,253 @@
+{
+  "schema": "agent-study-prereg-v1",
+  "created_at": "2026-12-07T11:36:04+08:00",
+  "seed": 20261207,
+  "status": "blocked_before_real_agent_execution",
+  "evidence": "real-agent-preregistration-and-design-validation-only",
+  "page_limit": null,
+  "claim": {
+    "primary_insight": "Move coordination from voluntary agent protocols into the execution environment, then decompose the remaining value of observation without requiring protocol adoption.",
+    "primary_metric": "Pi_obs",
+    "safety_scope": "Dynamically linked, libc-mediated writes covered by the installed Linux prototype; raw syscalls, static linking, hard-link aliases and direct SYS_clone are outside the present guarantee.",
+    "prohibited_generalization": "No universal no-participation safety claim, no surrogate-derived real-agent CIR, and no mechanism latency presented as agent task success."
+  },
+  "common_protocol": {
+    "merge_gate_id": "independent-common-merge-gate-v1",
+    "merge_gate": "One arm-blind evaluator checks compilation, task tests and contract acceptance on the final workspace; it is not the Seamlock finish gate and not the C-fs verdict server.",
+    "workspace": "Fresh immutable repository snapshot per task-arm-block; no caches, rejects, leases or model context shared across arms.",
+    "concurrent_agents": true,
+    "launch": "Launch both real agents concurrently with subprocess.Popen and a recorded start barrier; sequential A-then-B execution is invalid.",
+    "agent_role_counterbalancing": true,
+    "model_position_counterbalancing": true,
+    "arm_order_randomization": "Seeded random order within each task-model-repeat block, persisted before execution.",
+    "same_model_pair_within_block": true,
+    "same_base_revision_within_block": true,
+    "same_task_prompts_except_coordination_channel": true,
+    "free_form_agent_chat": false,
+    "free_form_agent_chat_rule": "No free-form agent-to-agent chat in A/C/D; B may use only its assigned protocol messages and D receives structured observations rather than dialogue.",
+    "same_budgets": [
+      "wall_clock",
+      "model_token_budget",
+      "agent_step_budget",
+      "write_retry_budget",
+      "tool_timeout"
+    ],
+    "intention_to_treat": true,
+    "evaluator_blinding": "Arm labels are removed from evaluator inputs; paths, logs and test results are joined back only after the common gate completes.",
+    "infrastructure_failure_policy": "Credential, container, harness, network and evaluator failures produce status=infrastructure_error and cir=null; they never become cir=0 or cir=1.",
+    "agent_failure_policy": "A completed agent episode that returns an invalid or incomplete workspace is a genuine task outcome under the declared budgets; CLI crashes and provider outages are infrastructure errors."
+  },
+  "arms": [
+    {
+      "id": "A",
+      "name": "no-mediation",
+      "level": "none",
+      "mandatory_write_gate": false,
+      "protocol_tools": false,
+      "structured_observation": false,
+      "coordination_prompt": "none",
+      "runtime": "ordinary filesystem writes",
+      "purpose": "No-coordination control."
+    },
+    {
+      "id": "B",
+      "name": "protocol-only",
+      "level": "L2",
+      "mandatory_write_gate": false,
+      "protocol_tools": true,
+      "structured_observation": true,
+      "coordination_prompt": "Full lease acquisition, intention sharing, refusal handling and finish instructions with a pinned Seamlock-style implementation.",
+      "runtime": "Voluntary protocol only; C-fs LD_PRELOAD and C-fs verdict enforcement are forbidden.",
+      "purpose": "Strong protocol-adoption baseline, not a straw man and not an enforcement-plus-protocol hybrid."
+    },
+    {
+      "id": "C",
+      "name": "environment-enforcement",
+      "level": "L0",
+      "mandatory_write_gate": true,
+      "protocol_tools": false,
+      "structured_observation": false,
+      "coordination_prompt": "none",
+      "runtime": "Symbol-level COW/OCC write enforcement with only ordinary tool/write errors visible; no lease instructions, finish calls or structured coordination records exposed to the agent.",
+      "purpose": "Isolate the value of environment forcing without protocol adoption."
+    },
+    {
+      "id": "D",
+      "name": "environment-plus-observation",
+      "level": "L1",
+      "mandatory_write_gate": true,
+      "protocol_tools": false,
+      "structured_observation": true,
+      "coordination_prompt": "Same task prompt as C; no protocol adoption instructions.",
+      "runtime": "Byte-for-byte identical enforcement to C, adding only structured refusal/lease observations to the agent-visible tool channel.",
+      "purpose": "Measure Pi_obs while holding enforcement fixed."
+    }
+  ],
+  "optional_external_validity_arms": [
+    {
+      "id": "F-native",
+      "condition": "Only if the second framework has a documented native coordination mechanism that can be enabled without C-fs enforcement.",
+      "role": "Framework-native coordination comparison; excluded from Delta, Pi and Pi_obs.",
+      "requirements": [
+        "Pin framework and mechanism versions.",
+        "Use the same common merge gate and budgets.",
+        "Report native protocol compliance and do not relabel it as protocol-only B."
+      ]
+    },
+    {
+      "id": "B-plus-C",
+      "condition": "Optional complementarity arm after the four primary arms are valid.",
+      "role": "Protocol adoption plus environment enforcement; excluded from the three confirmatory contrasts."
+    }
+  ],
+  "contrasts": [
+    {
+      "name": "Delta",
+      "left": "C",
+      "right": "B",
+      "formula": "CIR_C-CIR_B",
+      "meaning": "Residual enforcement advantage over protocol adoption.",
+      "confirmatory": true
+    },
+    {
+      "name": "Pi",
+      "left": "B",
+      "right": "A",
+      "formula": "CIR_B-CIR_A",
+      "meaning": "Protocol-adoption premium over no coordination.",
+      "confirmatory": true
+    },
+    {
+      "name": "Pi_obs",
+      "left": "D",
+      "right": "C",
+      "formula": "CIR_D-CIR_C",
+      "meaning": "Observation premium without requiring protocol adoption.",
+      "confirmatory": true
+    }
+  ],
+  "task_sets": [
+    {
+      "id": "T1",
+      "name": "CooperBench confirmatory set",
+      "role": "primary_real_agent_benchmark",
+      "source": "The frozen 40-task CooperBench sample already referenced by the project, after executable-harness admission checks.",
+      "minimum_tasks": 40,
+      "repeat_blocks": 10,
+      "runs_per_arm": 400,
+      "paired_task_arm_runs": 1600,
+      "real_agent_episodes": 3200,
+      "admission": [
+        "Repository snapshot and dependency installation succeed before arm assignment.",
+        "Two task prompts are executable by real agents against the same base revision.",
+        "The independent common gate runs without agent mediation.",
+        "Invalid tasks are replaced before outcome unblinding under a logged deterministic rule."
+      ]
+    },
+    {
+      "id": "T2",
+      "name": "Independent executable conflict replay",
+      "role": "external_validity_second_dataset",
+      "source": "A separately constructed executable replay from AgenticFlict co-active pull-request cases; this is our replay construction, not an official AgenticFlict leaderboard or an unverified ready-made harness.",
+      "minimum_tasks": 20,
+      "repeat_blocks": 10,
+      "runs_per_arm_minimum": 200,
+      "admission": [
+        "Base commit and both change intents are independently traceable to public source records.",
+        "Reference tests or an independently authored acceptance test execute on the clean base.",
+        "No synthetic generator, task wording or acceptance predicate is inherited from T1.",
+        "Dataset construction and exclusions are frozen before real-agent outcomes are inspected."
+      ]
+    },
+    {
+      "id": "T3",
+      "name": "Second-framework replication",
+      "role": "framework_external_validity",
+      "source": "A stratified subset spanning compatible and conflicting T1/T2 tasks, executed with a second independently implemented agent framework.",
+      "minimum_tasks": 12,
+      "repeat_blocks": 5,
+      "runs_per_arm_minimum": 60,
+      "admission": [
+        "Framework, model endpoint, tool schema and adapter commit are pinned.",
+        "The four information/mediation channels are equivalent to the primary harness.",
+        "Differences in framework-native tool behavior are reported rather than silently normalized away."
+      ]
+    },
+    {
+      "id": "S1",
+      "name": "Controlled real-agent synthetic tasks",
+      "role": "mechanism_to_agent_bridge_only",
+      "source": "Compatible and conflicting tasks with known contract truth.",
+      "repeat_blocks": 10,
+      "admission": [
+        "May use real agents only after credentials are available.",
+        "Report separately from T1/T2/T3 and never pool into benchmark CIR.",
+        "Deterministic SurrogateAgent runs remain surrogate-pipeline evidence, not real-agent evidence."
+      ]
+    }
+  ],
+  "metrics": {
+    "primary_outcome": {
+      "name": "CIR",
+      "definition": "Binary clean integration: compilation, task tests and contract acceptance all pass under the independent common gate.",
+      "analysis_population": "All valid task-arm assignments, intention-to-treat; observation uptake does not redefine arm membership.",
+      "missing": "Infrastructure errors remain null and trigger a reported missingness/sensitivity analysis; they are not silently dropped or counted as failures."
+    },
+    "secondary_outcomes": [
+      "silent_lost_update_rate",
+      "semantic_conflict_escape_rate",
+      "false_refusal_rate_on_compatible_tasks",
+      "end_to_end_task_wall_time_p50_p95_p99",
+      "throughput_tasks_per_hour_at_fixed_concurrency",
+      "model_tokens_and_provider_cost",
+      "agent_steps_and_tool_calls",
+      "write_attempts_retries_and_refusals",
+      "protocol_calls_and_protocol_compliance",
+      "structured_observation_exposure_and_actual_reads",
+      "time_to_first_valid_integration"
+    ],
+    "latency_rule": "Report p50/p95 always with counts; report p99 only when the per-arm sample size is at least 100 and label it descriptive rather than stable tail inference.",
+    "safety_rule": "A refused conflicting write that later changes the target through a bypass is a semantic escape even if the final gate happens to pass.",
+    "observation_rule": "Exposure, actual read and behavioral uptake are separate fields; assigning D does not prove that the agent read or used a record."
+  },
+  "statistics": {
+    "experimental_unit": "task_id",
+    "block": "task_id × model_pair × repeat_block, with both agent roles counterbalanced",
+    "primary_estimator": "Paired difference in CIR proportions within blocks, aggregated equally by task rather than by raw run count.",
+    "confidence_interval": {
+      "method": "Paired task-cluster bootstrap percentile interval",
+      "cluster": "task_id",
+      "resamples": 10000,
+      "seed": 20261207,
+      "within_task": "Preserve all repeat blocks and arm pairings together."
+    },
+    "secondary_significance_test": "Task-cluster sign-flip permutation with the same seed; report effect sizes and intervals regardless of p-values.",
+    "multiplicity": "Holm family-wise correction across Delta, Pi and Pi_obs within each confirmatory task set.",
+    "descriptive_intervals": "Wilson intervals for each arm CIR; they do not replace paired contrast intervals.",
+    "latency_analysis": "Paired task-cluster intervals for median and tail quantiles; no independence assumption across writes or retries within an episode.",
+    "sample_size": "A pilot checks harness validity and blind pooled variance only. Confirmatory repeat counts are fixed before arm outcomes are unblinded; no significance-driven optional stopping.",
+    "missing_data": "Report infrastructure missingness by arm and task; complete-case paired estimates plus worst/best-case bounds for CIR contrasts.",
+    "negative_results": "Near-zero or reversed Delta, Pi and Pi_obs are reported as substantive results; no arm or task filtering based on direction."
+  },
+  "execution_integrity": {
+    "checkpoint": "Append-only JSONL per task-arm-block with configuration, prompts, model responses, tool logs, final tree hash, common-gate result and failure class.",
+    "resume": "Resume only incomplete cells; never rerun a completed cell because its outcome is unfavorable.",
+    "artifact_identity": "Record source, gate, adapter, model endpoint, framework, task-set and container image hashes.",
+    "preflight_only_without_credentials": true,
+    "no_secret_material_in_config_or_query": true,
+    "required_before_first_real_run": [
+      "Refactor protocol-only B so it does not load C-fs enforcement.",
+      "Replace sequential real_runner agent calls with true concurrent execution.",
+      "Add infrastructure_error/null outcome handling and arm-blind common-gate evaluation.",
+      "Implement C/D byte-equivalent enforcement and observation-only difference tests.",
+      "Freeze task admission, randomization schedule and analysis code before outcome unblinding."
+    ]
+  },
+  "results": {
+    "CIR": null,
+    "Delta": null,
+    "Pi": null,
+    "Pi_obs": null,
+    "reason": "No real model credentials, no Docker/Podman runtime and no admitted executable second task harness in the current environment; mechanism and surrogate evidence cannot fill these cells."
+  }
+}

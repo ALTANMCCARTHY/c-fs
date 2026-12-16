@@ -1,0 +1,670 @@
+% C-fs formal paper. Build: pdflatex main && bibtex main && pdflatex main && pdflatex main
+\documentclass[sigplan,screen,nonacm]{acmart}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{enumitem}
+\usepackage{xspace}
+\usepackage{seqsplit}
+\usepackage{placeins}
+\usepackage{url}
+
+\setcopyright{none}
+\settopmatter{printfolios=true,printacmref=false}
+\renewcommand\footnotetextcopyrightpermission[1]{}
+\acmYear{2026}
+
+\newcommand{\cfs}{C\text{-}fs\xspace}
+\newcommand{\CIR}{\mathrm{CIR}}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\pathcode}[1]{\path{#1}}
+\newcommand{\hash}[1]{\texttt{\seqsplit{#1}}}
+\setlength{\headheight}{19.2pt}
+\addtolength{\topmargin}{-3.0pt}
+\emergencystretch=1.5em
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\setlist{nosep,leftmargin=1.35em}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.06}
+
+\hypersetup{
+  pdftitle={C-fs: Zero-Cooperation Write-Time Enforcement for Multi-Agent Software Engineering},
+  pdfauthor={Jiawei Zhao},
+  pdfsubject={Write-time coordination for multi-agent software engineering},
+  pdfkeywords={coding agents, write-time enforcement, optimistic concurrency, software integration}
+}
+
+\title{C-fs: Zero-Cooperation Write-Time Enforcement\texorpdfstring{\\}{ }for Multi-Agent Software Engineering}
+\author{Jiawei Zhao}
+\affiliation[obeypunctuation=true]{\institution{Independent Researcher}\city{}\country{}}
+\email{15001328501@163.com}
+\authornote{Artifact: \url{https://example.org/cfs-artifact-placeholder}. Source: \url{https://github.com/example/cfs-placeholder}.}
+
+\begin{document}
+
+\begin{abstract}
+Coding agents that share a repository can overwrite each other's interfaces even when their messages appear coordinated. A lease acquired through a prompt or tool call does not change this failure mode: an agent may ignore it, lose it from context, or write through another path. I move the safety decision to the write itself. \cfs uses unprivileged \code{LD_PRELOAD} interposition, copy-on-write shadows, immutable-base optimistic concurrency control, and incremental symbol analysis to refuse covered contract conflicts without requiring protocol adoption. A cooperation taxonomy separates environment enforcement (L0), structured observation (L1), and voluntary protocols (L2). Four experimental arms then decompose clean integration into protocol premium $\Pi$, residual enforcement advantage $\Delta$, and observation premium $\Pi_{\mathrm{obs}}$. The prototype contains 20 of 22 adversarial write idioms, preserves targets across tested fork/exec and crash schedules, commits all 1,330 compatible writers in a bounded retry matrix, and removes lease-table growth through 20,000 entries with FNV-1a-64 indexing. Counterexample-driven contract analysis exposes why AST parsing alone is not semantic coverage; ACK1--ACK5BR repair synchronous/asynchronous, decorator, nested-return, alias, and bounded-exposure errors while recording missed and false refusals separately. Component profiling drives three measured optimizations: a persistent Unix-socket verdict service saves 130.44--134.16~ms, anonymous \code{memfd} references save another 10.93--11.46~ms, and preopened append-descriptor auditing saves 7.856--9.815~ms end to end in their respective rounds. The result is an audited write-time mechanism and an executable path toward identifying, rather than assuming, the value of multi-agent coordination.
+\end{abstract}
+
+\keywords{coding agents, multi-agent software engineering, write-time enforcement, optimistic concurrency control, contract analysis}
+\maketitle
+\hypersetup{pdfauthor={Jiawei Zhao},pdfsubject={Write-time enforcement for multi-agent software engineering},pdfkeywords={coding agents, write-time enforcement, optimistic concurrency control}}
+
+\section{Introduction}
+\label{sec:intro}
+
+Parallel coding agents often edit one checkout under separate prompts, contexts, and tool loops. Their changes can conflict textually, but semantic interference is harder to detect. One agent changes an exported function while another continues to call its old signature. A textual merge may succeed, and a partial test suite may pass, even though one agent's intended update has disappeared. CooperBench reports lower joint success for cooperating agents than for the same agents working independently~\cite{khatua2026cooperbench}. Studies of agent-authored pull requests also measure substantial merge-conflict rates~\cite{ogenrwot2026agenticflict,xu2026agentprs}. These observations point to a systems question: where should coordination become unavoidable?
+
+Most multi-agent frameworks respond with communication. Agents exchange plans, acquire leases, report rejections, and acknowledge finish conditions~\cite{wu2023autogen,li2023camel,seamlock2026}. These protocols can express intent, but they rely on the same stochastic behavior they aim to coordinate. An agent may omit a lease call, misunderstand a rejection, exhaust its context, or acknowledge finish without repairing the tree. \textbf{A lease that an agent may ignore is a suggestion, not a lock.} Valid messages therefore cannot serve as proof of safe repository state.
+
+Database systems offer a limited analogy. Optimistic concurrency control places validation in the transaction manager rather than trusting applications to announce every conflict~\cite{kung1981optimistic,gray1993transaction}. Deterministic transaction systems move ordering decisions into the system as well~\cite{thomson2012calvin}. Coding agents are not serializable transactions: their edits need not commute, and a refusal does not specify a recovery strategy. The transferable lesson concerns the enforcement point. A safety predicate is stronger when the system evaluates it where state changes, not where an agent announces intent. For coding agents, that point is the file write.
+
+I design and implement \cfs, an unprivileged write-time enforcement layer for dynamically linked, libc-mediated file operations. \cfs intercepts covered writes, places candidate content in a copy-on-write shadow, computes an incremental symbol-level contract diff, and checks that diff against live leases owned by other agents. A covered conflict returns \code{EACCES} before its bytes replace the target. A stale candidate returns \code{EAGAIN}, allowing an application to rebase and retry without silently overwriting a newer commit. Structured refusal records are optional. They can help an agent repair a task, but they do not participate in the safety decision.
+
+This separation changes what an evaluation must measure. Protocol adoption may improve integration even without environmental enforcement. Enforcement may add value after protocol adoption. Observation may add value without any protocol at all. I therefore distinguish zero-cooperation enforcement (L0), structured observation (L1), and protocol adoption (L2), then use four arms to estimate their respective contributions. The design refuses to treat a protocol message, a read receipt, and a behavioral retry as interchangeable events.
+
+\paragraph{Contributions.}
+\begin{enumerate}
+  \item I introduce the L0--L2 cooperation taxonomy and a four-arm decomposition that separates protocol premium $\Pi$, residual enforcement advantage $\Delta$, and observation premium $\Pi_{\mathrm{obs}}$. This isolates the value of information from the value of adoption.
+  \item I build an unprivileged write-time system. It combines dynamic-loader interception, COW shadows, and immutable-base OCC with cross-process references, hashed leases, token-conditioned mutation, and conservative crash reaping. It requires neither root nor a modified kernel.
+  \item I evaluate coverage, concurrency, semantic boundaries, and latency with real gated writes and preserved counterexamples. The study contains 20/22 audited write idioms and scales indexed lookup to 20,000 leases. ACK1--ACK5BR expose measured missed/false-refusal tradeoffs. Persistent verdicts, \code{memfd}, and preopened append auditing reduce distinct latency components.
+  \item I pre-register a four-arm Agent evaluation with concurrent roles, a strong protocol-only baseline, an independent common gate, task-cluster inference, and separate exposure/read/uptake records. Local process experiments validate the runner and channel separation needed to execute that design.
+\end{enumerate}
+
+\paragraph{Scope.}
+This paper studies write-time enforcement, formal safety boundaries, and system performance. It does not claim that enforcement alone produces correct software or that agents will repair refusals effectively. The four-arm LLM evaluation is a pre-registered empirical stage supported by a validated concurrent pipeline; Agent-level CIR, $\Delta$, $\Pi$, $\Pi_{\mathrm{obs}}$, task latency, throughput, and token outcomes are outside the evidence reported here. Zero cooperation means zero required protocol adoption for the covered write-time safety property, not zero feedback and not containment of a malicious process.
+
+\section{Background and Related Work}
+\label{sec:related}
+
+\paragraph{Communication-centered multi-agent systems.}
+AutoGen and CAMEL organize agents as conversational participants~\cite{wu2023autogen,li2023camel}. SWE-bench measures issue resolution for individual agents~\cite{jimenez2024swebench}, while CooperBench assigns interacting features to agent pairs~\cite{khatua2026cooperbench}. These systems make messages and tool calls central to coordination. AgenticFlict and co-active pull-request replay add empirical evidence that agent-authored changes frequently meet in the same repository~\cite{ogenrwot2026agenticflict,xu2026agentprs}. I address a narrower question than whether agents can communicate: which property still holds when an agent never invokes a coordination tool?
+
+\paragraph{Merge, structure, and convergence.}
+Software merge research distinguishes textual, syntactic, semantic, and operation-based approaches~\cite{mens2002survey}. Semistructured and structured merge use syntax to reduce spurious conflicts~\cite{apel2011semistructured,lessenich2015jdime}; IntelliMerge tracks program-element relationships to handle refactoring~\cite{shen2019intellimerge}. Crystal detects collaboration conflicts before check-in~\cite{brun2011proactive}. These techniques improve prediction and reconciliation, but a successful merge does not by itself establish that every caller adapted to a new contract. \cfs acts earlier: it prevents a declared contract conflict from silently becoming repository state and leaves semantic reconciliation to the writer and an independent gate.
+
+CRDTs provide convergence under concurrent updates~\cite{shapiro2011crdt}, and CodeCRDT applies observation-driven coordination to multi-agent code generation~\cite{pugachev2025codecrdt}. Convergence and contract correctness remain different goals. Two replicas can converge to the same incompatible program. I therefore use compilation, task tests, and contract acceptance rather than convergence as the integration predicate.
+
+\paragraph{Protocol-based agent coordination.}
+Seamlock provides symbol-level contract diffing, a finish gate, and an audit trail to agents that adopt its hooks~\cite{seamlock2026}. It is a strong protocol-only comparator, not a straw man. The comparison must allow its protocol to acquire leases, communicate intent, use a fallback, and invoke finish. I ask what remains after those benefits are measured. The distinguishing question is not whether a system has a merge gate or an audit log, but whether safety depends on voluntary adoption.
+
+\paragraph{Transactions and replicated state.}
+Leases, validation, and non-blocking admission borrow ideas from transaction processing and optimistic replication~\cite{kung1981optimistic,gray1993transaction,saito2005optimistic}. Operational transformation and CRDTs seek convergence under concurrent operations~\cite{ellis1989groupware,shapiro2011crdt}, whereas deterministic transactions constrain execution order~\cite{thomson2012calvin}. I use a smaller mapping. OCC protects an immutable base; an errno exposes a failed admission. Neither mechanism establishes serializable agent intent, automatic recovery, or consensus across hosts.
+
+\begin{table}[t]
+\centering
+\caption{Coordination approaches answer different questions. \cfs occupies the write-enforcement row; it complements rather than replaces merge and acceptance tooling.}
+\label{tab:related}
+\scriptsize
+\begin{tabular}{@{}L{0.22\columnwidth}L{0.23\columnwidth}L{0.23\columnwidth}L{0.20\columnwidth}@{}}
+\toprule
+Approach & Required behavior & Decision point & Residual question \\
+\midrule
+Conversational agents & Exchange and follow messages & Agent/tool loop & Does behavior preserve state? \\
+Structured merge & Supply revisions to merger & Merge & Is merged code contract-correct? \\
+CRDT/code convergence & Use shared operations/state & Update propagation & Does convergence imply integration? \\
+Seamlock protocol & Adopt leases and finish hooks & Protocol/tool path & What if adoption fails? \\
+\textbf{\cfs} & None for covered safety & Actual write/close & Can the writer repair the refusal? \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Taxonomy and Causal Decomposition}
+\label{sec:taxonomy}
+
+\subsection{Writes, leases, and conflicts}
+Let agents $a_1,\ldots,a_n$ share a repository. A candidate write $w=(p,s,v)$ targets path $p$, changed contract-symbol set $s$, and content $v$. For the live lease relation $\mathcal L$, I define
+\begin{equation}
+\begin{aligned}
+&\mathrm{conflict}(w,\mathcal L) \iff \exists \ell\in\mathcal L:\\
+&\quad \mathrm{sym}(\ell)\cap s\neq\varnothing
+ \land \mathrm{owner}(\ell)\neq\mathrm{agent}(w)\\
+&\quad {}\land\;\neg\,\mathrm{expired}(\ell).
+\end{aligned}
+\label{eq:conflict}
+\end{equation}
+Whole-path leases dominate symbol leases. Contract symbols enter $s$; implementation-only edits do not. The predicate applies only to operations inside the declared write-path coverage model. Parse failure, runtime-unknown semantics, stale OCC, and infrastructure failure remain separate outcome classes.
+
+This predicate prevents a specific event: a covered candidate with a live foreign contract conflict takes the commit path. It does not decide whether two intents should be merged, whether tests are sufficient, or whether the writer can recover. Those distinctions keep enforcement safety separate from task success.
+
+\subsection{Three levels of cooperation}
+I classify coordination by the behavior required from the agent, not by the presence of a lease-like data structure.
+
+\begin{itemize}
+  \item \textbf{L0: environment enforcement.} The environment applies Equation~\ref{eq:conflict} on covered writes. The agent need not acquire a lease, read a coordination document, or invoke finish. An ordinary write or close error remains visible.
+  \item \textbf{L1: structured observation.} The same enforcement decision becomes a whitelisted record that an agent may read. Exposure, actual reads, and subsequent behavior receive different receipts. Reading a record never counts as using it.
+  \item \textbf{L2: protocol adoption.} The agent declares intent, acquires and releases leases, handles protocol refusals, and participates in finish semantics. This level supports richer negotiation but makes correct behavior part of the safety precondition.
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig1_taxonomy.pdf}
+\caption{The cooperation taxonomy orders mechanisms by required agent-side obligation. L0 and L1 can share identical enforcement; L2 adds voluntary protocol participation.}
+\Description{Three columns compare environment enforcement, structured observation, and protocol adoption by increasing agent obligation.}
+\label{fig:levels}
+\end{figure}
+
+The levels are not an engineering ranking. L2 can express intent that L0 cannot infer. L0 supplies a narrower guarantee without relying on intent. L1 tests whether a refusal record provides useful information after the safety decision has already occurred.
+
+\subsection{Decomposing clean-integration effects}
+Let $\CIR_X$ denote the clean-integration rate under arm $X$: the fraction of assigned task runs whose final workspace passes compilation, task tests, and contract acceptance under one arm-blind gate. I use A for no mediation, B for protocol-only adoption, C for environment enforcement, and D for identical enforcement plus observation. The three contrasts are
+\begin{equation}
+\begin{aligned}
+\Delta&=\CIR_C-\CIR_B,\\
+\Pi&=\CIR_B-\CIR_A,\\
+\Pi_{\mathrm{obs}}&=\CIR_D-\CIR_C .
+\end{aligned}
+\label{eq:metrics}
+\end{equation}
+They satisfy
+\begin{equation}
+\CIR_D-\CIR_A=\Delta+\Pi+\Pi_{\mathrm{obs}} .
+\label{eq:identity}
+\end{equation}
+
+Here $\Pi$ measures protocol premium, $\Delta$ measures the residual advantage of enforcement over adoption, and $\Pi_{\mathrm{obs}}$ measures observation without adoption. A three-arm design with an informal observation subset would confound the last quantity with enforcement. B must not load the \cfs gate; C and D must use the same gate and differ only in record visibility. Near-zero and reversed estimates are meaningful outcomes. Deterministic fixture pass rates never substitute for these Agent-level estimands.
+
+\section{C-fs System Design}
+\label{sec:design}
+
+\subsection{Threat model and safety invariant}
+I assume fallible but non-malicious agents. They may ignore instructions, lose context, retry blindly, use temporary-file saves, duplicate descriptors, or close them in unexpected orders. They do not deliberately escalate privileges or attack the mediator. Within the dynamic-linker/libc coverage model, the intended invariant is direct:
+
+\begin{quote}
+\emph{A candidate that conflicts with a live lease owned by another agent does not become repository state, and every covered attempt produces the evidence required to explain its outcome.}
+\end{quote}
+
+The guarantee is deliberately narrower than sandboxing. Raw syscalls and static linking bypass dynamic interposition; hard links expose an inode without a canonical leased path; direct \code{SYS_clone} bypasses the tested libc fork hook. A kernel-assisted inode-keyed design could close part of this gap, but I do not use that possibility to enlarge the prototype's guarantee.
+
+\subsection{Write interception and shadow state}
+\cfs uses \code{LD_PRELOAD} to interpose covered POSIX operations~\cite{ldso2024,posix2018}. The interception family includes \code{open}, \code{openat}, stdio creation, \code{rename}/\code{renameat}, selected truncation and deletion calls, descriptor duplication, positional writes, and vectored writes. Path normalization handles directory-relative opens and symbolic-link aliases in the declared namespace model. Atomic-save idioms therefore meet the same decision as direct writes.
+
+A covered writer receives a COW shadow instead of immediate access to the target. At open, the gate records an immutable base, the target identity, and the lease view associated with that descriptor group. Subsequent writes change only the shadow. Dup-like operations share the candidate rather than creating independent commit authorities. This arrangement lets the system reject a candidate without repairing a partially overwritten target.
+
+At last close, \cfs compares the candidate with its base using an incremental symbol diff. Exported signatures, types, interfaces, schemas, and exposed callable contracts enter the contract set. Bodies, private helpers, and comments remain implementation edits when the parser can establish that classification. Whole-repository reparsing is unnecessary for each decision. The cost and completeness of this analysis are separate questions; Section~\ref{sec:ast-results} shows why a syntactic parser needs explicit semantic boundaries.
+
+\subsection{Immutable-base OCC and atomic commit}
+A candidate can be semantically compatible yet stale. If another writer commits after the first writer opens its base, replacing the target with the older candidate would erase the newer update. \cfs therefore serializes last-close commit with a per-target lock and compares the current target against the immutable pre-open base.
+
+A matching base permits an atomic rename after contract validation. A mismatch discards the candidate and returns \code{EAGAIN}. The application may reread the target and replay its own edit within a bounded retry policy. OCC supplies optimistic serialization, not a three-way merge. It protects the first commit but does not autonomously recover the second. A semantic conflict instead returns \code{EACCES}; conflating that result with stale backpressure would hide both safety and liveness costs.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/fig2_architecture.pdf}
+\caption{\cfs separates synchronous L0 enforcement from optional L1 observation. Shared fork/exec references make last close the commit point, while immutable-base OCC prevents a stale shadow from replacing newer repository state.}
+\Description{Six stages show interception, COW isolation, incremental AST classification, lease decisions, OCC commit, and independent acceptance. A cross-process lifetime and lease-safety layer supports the path; structured observation is optional.}
+\label{fig:architecture}
+\end{figure*}
+
+\subsection{Lease indexing and cross-owner aggregation}
+A lease contains path, owner, symbol set, expiry, and an opaque token. FNV-1a-64 path buckets replace full-table scans. Every bucket retains full paths, so collisions affect time rather than correctness. Per-bucket file locks and atomic replacement support mutation without a privileged daemon.
+
+A first-row lookup is insufficient when several live foreign leases cover one path. A later whole-path lease may be hidden behind an earlier symbol lease, and a conflict in a later row may disappear. The gate therefore aggregates every live foreign row for the path. Whole-path entries take priority; otherwise it passes the union of foreign symbols to the differ. Expired rows and rows owned by the writer do not enter that union. If the fixed representation would truncate the union, the gate fails closed before AST analysis.
+
+\subsection{Token fencing, TTL, and process lifetime}
+Renewal and release compare the expected token. Reacquisition by the same owner rotates that token, so a stale release cannot delete a newer lease. A reentrant process-local mutation lock protects read--compare--replace, resets after fork, and uses unique temporary pathnames. These mechanisms fence lease-table mutations only; they are not monotone fencing tokens for repository data writes.
+
+TTL is captured with the descriptor's lease view. In the tested model, a lease captured at open still constrains its close after expiry, while a new post-expiry open is unleased. This rule avoids changing the meaning of an in-flight candidate midway through close. It does not address distributed clocks or sub-second renewal races.
+
+Descriptor lifetime crosses process boundaries. Fork increments a shared reference count, and each inherited close decrements it. Exec hands the reference descriptor to the next image, which validates and remaps it. Only the final cross-process reference may finalize the candidate. A process with no remaining local aliases can retire its private map without destroying the live group. After a fatal signal, an external reaper removes shadow, base, and reference sidecars but never commits interrupted content.
+
+\subsection{Decision semantics and structured refusal}
+The decision order makes errors actionable. The gate first resolves coverage and target identity, then captures base and lease state, computes the contract diff, checks live foreign leases, and finally performs OCC commit. Whole-path and representable-union decisions precede AST work when possible. Parse errors close with denial. Runtime-unknown cases remain explicit observations rather than receiving invented semantic labels.
+
+\begin{table}[t]
+\centering
+\caption{Outcome classes preserve the difference between safety, backpressure, availability, and integration.}
+\label{tab:outcomes}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}L{0.19\columnwidth}L{0.20\columnwidth}L{0.42\columnwidth}@{}}
+\toprule
+Outcome & Target state & Interpretation \\
+\midrule
+Admit & Candidate atomically replaces base & Compatible and current; still requires independent acceptance \\
+\code{EACCES} & Base preserved & Contract conflict, parse failure, or declared fail-closed path \\
+\code{EAGAIN} & Base preserved; shadow discarded & Stale OCC candidate; explicit rebase/retry is required \\
+\code{EMFILE} & Base preserved & Example: forced \code{memfd} creation failure before candidate creation \\
+Endpoint or trace failure & Base preserved & Availability loss under the tested fail-closed/fallback configuration \\
+Execution error & No semantic credit & Missing receipt, malformed gate result, or execution failure \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+An \code{EACCES} refusal may emit a JSON sidecar containing a workspace-relative target, changed and conflicting symbols, owner role, reason, timestamp, and content hashes. The errno enforces safety; the sidecar supplies optional information. Raw source text, environment variables, secret-bearing fields, and unvalidated process data do not enter the observation schema. Separate exposure, read, and behavior receipts prevent a log entry from masquerading as agent adaptation.
+
+\subsection{Independent acceptance}
+Admission is not integration. Every task ends with a common evaluator that compiles the final tree, runs task tests, and checks call-site or contract acceptance. The evaluator receives neither an arm label nor mediation environment variables. A protocol finish acknowledgement, a clean process exit, or an admitted write cannot substitute for this gate. I use existing build and test tooling for this step; the research contribution is the write-time safety boundary and its controlled comparison.
+
+\subsection{Safety Argument by Construction}
+The safety invariant follows from five mechanisms rather than from a property of the agent. First, candidate isolation gives the gate a state that it can discard without repairing the target. No covered write reaches the repository before contract validation. Second, complete foreign-row aggregation constructs the lease view used by Equation~\ref{eq:conflict}. A whole-path lease, any nonempty symbol intersection, and an unrepresentable union each lead to refusal before an unsafe candidate can be accepted. Third, shared descriptor references delay finalization until the last covered writer in the fork/exec group has closed. A parent therefore cannot commit around a child that still owns the candidate.
+
+Fourth, the immutable base distinguishes semantic admission from freshness. Even a candidate with an empty conflict set must find the same target bytes that it originally read. If those bytes changed, OCC returns \code{EAGAIN} and removes the shadow. Atomic replacement under the target lock makes the compare-and-commit step indivisible within the local mediation model. Finally, the evidence rule records either the committed decision or the reason for denial, cleanup, or infrastructure failure. The reaper preserves this argument after a fatal signal by deleting candidate state instead of guessing that an interrupted write was complete.
+
+For any admitted candidate inside the coverage model, these steps imply that its contract diff had no live foreign conflict at validation and that its base was still current at commit. This is a write-time safety statement, not a proof of program correctness or transactional serializability. A later writer may acquire a new lease, the independent gate may reject an admitted program, and an uncovered operation may bypass every step. The experiments in Section~\ref{sec:mechanism} test the assumptions that this construction cannot establish by argument alone: interception coverage, semantic completeness, lifetime accounting, and recovery under concrete schedules.
+
+\section{Mechanism Evaluation and Systems Optimization}
+\label{sec:mechanism}
+
+\subsection{Evaluation method}
+I evaluate the C interposition library, file-backed lease table, Python contract differ, persistent verdict service, and deterministic worker controllers on Linux without root. Mechanism experiments execute real \code{LD_PRELOAD} writer processes and inspect final bytes, errno, lease state, sidecars, and residual files. Algorithm-level diagnostics execute static or dynamic differ decisions without claiming gated-write coverage. Adapter experiments execute concurrent local processes to validate experimental plumbing.
+
+Fixed seeds and matrices make every case reproducible. Repeated deterministic blocks test robustness; they do not become independent tasks by virtue of repetition. Timing analyses preserve paired blocks and report the interval estimator used by each frozen study. Append-only raw records, source snapshots, independent disk audits, and failed development runs accompany the artifact. Figure preparation and export auditing follow Scientific Agent Skills~\cite{kassis2026scientificagentskills}; the plotted summaries and their source directories are recorded in the reproduction appendix.
+
+\subsection{Write-Path Coverage and Adversarial Boundaries}
+\label{sec:coverage-results}
+
+An interposed safety rule is useful only if writers actually reach it. I drove 22 realistic contract-conflict idioms against a leased target and checked both the returned error and ground-truth bytes. The set includes Python and \code{os.open} writes, directory-relative \code{openat}, \code{os.replace}, \code{shutil.copyfile}, \code{mmap}, raw syscalls through \code{ctypes}, stdio creation, relative paths, symbolic and hard links, truncation, deletion, shell redirection, \code{sed -i}, \code{cp}, \code{mv}, \code{tee}, and \code{dd}.
+
+The initial lexical-path gate blocked 11 of 14 early idioms. Directory-relative opens, stdio-mediated \code{tee}, and raw syscalls exposed missing paths. Absolute and \code{dir_fd} resolution, symbolic-link collapsing, and wrappers for \code{fopen}, \code{creat}, \code{freopen}, \code{truncate}, \code{unlink}, and \code{remove} raised coverage to 20/22. At the symbol gate, 15 idioms receive synchronous refusal and five require close-only containment. Every contained case leaves a record. Raw syscalls and hard-link aliases remain the two direct bypasses; static linking adds an uncovered binary class.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.93\textwidth]{figures/fig3_coverage.pdf}
+\caption{Write-path coverage from real conflict idioms. Close-only containment differs from synchronous refusal, and bypasses are not counted as safe admissions. Positional/vectored writes and symbolic links preserve the tested close-time contract decision; hard links, raw syscalls, static linking, and direct \code{SYS_clone} remain outside coverage.}
+\Description{A stacked bar shows 15 synchronous refusals, five close-only cases, and two bypasses out of 22. A matrix marks covered, close-only, and bypass operation families.}
+\label{fig:coverage}
+\end{figure*}
+
+A separate non-open matrix tests \code{pwrite}, \code{writev}, \code{pwritev}, \code{pwritev2}, and symbolic-link aliases. Each operation produces the same 49/21/28/14 partition of correct admissions, true AST refusals, pre-AST overflow refusals, and whole-path refusals across 112 writes. All 28 hard-link cases instead change both names through a shared inode without a lease verdict. These are explicit coverage failures, not missed cases hidden inside a zero-error denominator.
+
+Descriptor lifetime receives the same adversarial treatment. \code{dup}, \code{dup2}, \code{dup3}, \code{fcntl}, stdio buffering, and \code{dd conv=notrunc} share one candidate until last close. Direct \code{SYS_clone} bypasses the libc fork hook in 30/30 target-changing runs. An otherwise identical \code{vfork} payload is contained in 30/30, but one payload cannot establish coverage of other clone flags or shared-memory variants. These boundaries define where the measured invariant ends.
+
+\subsection{Concurrency, Cross-Process Lifetime, and Lease Scalability}
+\label{sec:concurrency-results}
+
+\paragraph{OCC and bounded retry.}
+Two compatible COW writers can both pass a semantic check while one erases the other's update. Immutable-base OCC closes that hole by returning \code{EAGAIN} to the stale candidate. Single-factor ablations show the distinct roles of the mechanisms: without OCC, the tested later writer loses the first update; without AST analysis, the conflicting retry commits; without explicit retry, the first update survives but the compatible second update is never applied.
+
+I then test $N=2,\ldots,8$ writers over 280 fixed-seed schedules with at most $N$ attempts per writer. Compatible edits are predeclared independent comments, and a controller releases closes in a specified order. All 1,330/1,330 compatible writer instances commit within the bound. Their 3,570 attempts produce 2,240 stale-compatible \code{EAGAIN} outcomes and no semantic refusals. Seventy mixed-schedule conflict writers make 350 attempts, all returning \code{EACCES}, and none changes the leased signature. The 3,920 attempt traces preserve before/candidate/after bytes and hashes.
+
+This result establishes bounded recovery for the declared controller, not arbitrary-schedule liveness. The pinned last writer at $N=8$ uses all eight attempts in every repeat, showing that the bound is exercised rather than vacuous. Automatic semantic reconciliation, fairness, and starvation freedom remain separate problems.
+
+\paragraph{Cross-process lifetime and recovery.}
+The original per-process descriptor counter allowed a parent to finalize an unchanged base before its child wrote through an inherited descriptor. Shared fork/exec references change the rule: only last close can finalize. Over 30 fixed-seed schedules, the repaired mechanism contains the fork conflict in 30/30, commits the compatible forked write in 30/30, prevents silent lost updates in 30/30, returns stale \code{EAGAIN} in 30/30, and reaps all crash sidecars in 30/30. The reaper preserves the target and discards interrupted candidates rather than guessing whether they were complete.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/fig4_concurrency_scale.pdf}
+\caption{Lifetime, indexing, and bounded retry. (a) Four repaired properties over 30 seeded schedules. (b) Paired indexed-over-linear lookup savings; error bars are omitted here because the compact plot carries point summaries while the frozen study retains all intervals. (c) The schedule-derived stale fraction and pinned-writer attempt bound; final compatible and conflict totals appear in Table~\ref{tab:concurrency}.}
+\Description{Three panels show successful recovery schedules, increasing indexed lookup savings at one thousand to twenty thousand leases, and the deterministic retry schedule.}
+\label{fig:concurrency-scale}
+\end{figure*}
+
+\paragraph{Lease mutation and scale.}
+Concurrent same-owner renewal initially shared a temporary pathname: only 9/192 workers completed, while 183 failed during replacement. Unique temporary files, a reentrant mutation lock, token-conditioned mutation, and file/directory fsync repair the race. The formal matrix completes 288/288 acquisitions with unique tokens and passes 136/136 formal checks plus 42/42 independent disk checks. Token fencing covers compare-and-renew/delete; fsync improves crash atomicity without proving power-loss durability.
+
+FNV-1a-64 indexing removes table-size growth in a same-process paired benchmark with 160 blocks of nine writes. Indexed-over-linear median savings are 25.29, 201.79, and 858.38~$\mu$s per write at 1,000, 5,000, and 20,000 leases; each frozen bootstrap interval excludes zero. Indexed-minus-no-lookup estimates remain between 0.14 and 1.46~$\mu$s, but the interval at 20,000 includes zero. I therefore claim removed growth, not a precisely measured constant overhead.
+
+Cross-owner aggregation closes a separate completeness bug. The frozen first-row gate misses 148/172 required refusals in a 520-write paired study, while all-row MOA1 has zero missed refusals and zero false refusals over 88 compatible admissions. Exact-fit 1,023-byte symbol unions still reach AST validation; larger unions fail closed before truncation. A row-count factorial study separates those triggers through 128 exact-fit and 256 overflow rows. These checks show that constant-time bucket lookup alone cannot make a partial symbol union correct.
+
+\paragraph{Cross-schedule robustness.}
+Ordered closes provide a useful oracle, but they can hide mistakes in lease capture and descriptor bookkeeping. I therefore vary overlap at five within-writer positions. Seventy-two simultaneous-open pairs complete 72 full lease/write cycles with zero new missed or false refusals. Eight broader schedule families cover long first open/write/close gaps, an intermediate epoch change, and symmetric barriers. Each stable and active arm contributes 960 records; neither introduces a new decision error. Lease-epoch startup overhead has a paired q99 of 2.68~ms. The active-control gap is 6.44~ms at startup and 6.84~ms at close. These are path costs under the declared schedules, not semantic escapes.
+
+An AB/BA barrier matrix reverses candidate order within the same writers. Each arm retains 288 records and 1,440 attempts: 864 compatible candidates eventually commit and 576 stale attempts return \code{EAGAIN}, with no new missed or false refusal. Median order effects range from 3.62 to 15.92~ms and remain below 16.10~ms in absolute value. A slower first position can therefore explain a timing reversal without changing the safety decision. This distinction prevents a schedule-induced latency effect from being mistaken for a coordination defect.
+
+The non-open TTL matrix combines interleaved opens, ordered closes, TTL expiry, and mixed stale/conflict attempts across four APIs. Its 744 records contain 2,232 attempts: 1,328 admits, 688 stale OCC refusals, and 216 AST refusals, with zero scored semantic or compatibility errors. Late post-expiry reopen, ordered mixed attempts, and bounded timeout cleanup contribute 252, 504, and 144 records, respectively. Close-only containment remains the tested contract boundary. Open-time lease capture avoids reinterpreting an in-flight candidate after TTL expiry, while a fresh open observes the new lease state.
+
+\begin{table*}[t]
+\centering
+\caption{Concurrency and scale results from real writer processes. Each row reports the denominator of its own frozen matrix; no row is pooled into an agent success rate.}
+\label{tab:concurrency}
+\scriptsize
+\begin{tabular}{@{}L{0.19\textwidth}L{0.22\textwidth}L{0.19\textwidth}L{0.30\textwidth}@{}}
+\toprule
+Mechanism & Design & Measured result & Scope established \\
+\midrule
+Bounded compatible retry & $N=2,\ldots,8$; 280 schedules & 1,330/1,330 committed; 2,240 stale \code{EAGAIN} & Ordered-close controller with predeclared comments \\
+Mixed conflict schedule & 70 conflict writers; 350 attempts & 350/350 \code{EACCES}; conflict absent in 70/70 finals & Contract safety under the same controller \\
+Fork/exec and reaper & 30 seeded schedules per property & Conflict containment, compatible commit, stale \code{EAGAIN}, cleanup: 30/30 & Tested descriptor inheritance and fatal-signal paths \\
+Concurrent lease mutation & 12 blocks of 24 workers & 288/288 unique-token acquisitions & Compare-and-renew/delete under local contention \\
+Indexed lease lookup & 160 paired blocks per scale & Saves 25.29/201.79/858.38~$\mu$s at 1k/5k/20k leases & Removal of linear table-size growth \\
+Cross-owner aggregation & 520 paired writes & First-row: 148/172 misses; all-row: 0 misses, 0/88 false refusals & Complete live-row union in the tested grammar \\
+Non-open concurrent close/TTL & 744 records; 2,232 attempts & 1,328 admits, 688 stale OCC, 216 AST refusals; zero scored errors & Four APIs, ordered closes, and open-time TTL capture \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Incremental AST Contract Semantics: ACK1--ACK5BR}
+\label{sec:ast-results}
+
+AST parsing does not define the public contract of a program. A differ that compares only argument and return annotations misses changes in how a callable is invoked, decorated, returned, or reached through an alias. I developed the classifier through counterexample matrices and scored two directions at every step: a missed refusal admits a required denial, while a false refusal denies a compatible admission.
+
+ACK1 adds synchronous/asynchronous callable kind. In 408 real gated writes, the stable projection misses 48/120 semantic denials; ACK1 misses none and preserves all 72 admissions. ACK2 adds the ordered decorator AST on leased functions, classes, and direct methods. In 972 writes, stable and ACK1 miss 168/204 and 156/204 denials, respectively; ACK2 misses none and preserves 108 admissions. ACK3 projects a nested callable only when the outer function directly returns it. In 1,344 writes, stable, ACK1, and ACK2 miss 168/180, 156/180, and 144/180 denials; ACK3 removes those misses without false refusals in its matrix.
+
+ACK4 handles bounded indirect returns and equivalent aliases. Its 2,700-write matrix exposes 348/360, 336/360, 324/360, and 312/360 missed denials under stable through ACK3. ACK3 also falsely refuses 12/168 equivalent-alias admissions. ACK4 has zero missed and false refusals in that declared grammar. The progression is not a claim of arbitrary higher-order semantics. It records which lexical exposure rules make each counterexample decidable.
+
+ACK5 expands those lexical boundaries and retains runtime-unknown observations outside semantic scoring. Its formal 1,800-write matrix has zero missed refusals over 528 non-parse required denials and zero false refusals over 348 compatible admissions. All 24 parse failures close, while 60 unknown observations remain unscored. Those denominators belong to that formal matrix and are not rewritten by later integration studies.
+
+Residual environments then expose a policy tradeoff. ACK5FC fail-closes a full-function AST difference for three admitted residual families. Across 28 constructed environments, it reduces missed refusals from five to zero but increases false refusals from three to seventeen. Fourteen compatible admissions become refusals. Blanket conservatism therefore buys coverage with compatibility rather than resolving the semantic uncertainty.
+
+ACK5BR instead adds three bounded projections: same-contract aliases, transparent same-file wrappers, and recursively literal dictionary unpacking. Across 18 scored environments, it repairs all eight conditional misses with no false refusal; eight explicit unknown cases remain excluded. A 132-tuple replay preserves all 1,067 frozen ACK5 observations with zero decision flips. A separate 696-write gate matrix reduces ACK5's 72 residual misses to zero without false refusals.
+
+Default-source propagation finally connects the bounded differ to the ordinary API and persistent services. Eight C defaults rebuild, the no-injection suite passes 299/299, and 41 unique tuples over 12 fixed blocks execute 492 real writes. The matrix contains 192 scored non-parse required refusals and 228 compatible admissions with zero missed and false refusals, plus 60 unknown exclusions and 12 parse closures. The observed 204 denials and 288 admissions include those parse closures. This is default-path integration evidence, distinct from the original ACK5 denominators and from the earlier algorithm-only residual diagnostics.
+
+A replay constraint guards this refinement against silent historical regressions. Every earlier tuple must produce the same verdict, owner, symbol set, normalized public contract, and refusal payload as its frozen observation. The audit recomputes 149 constraints over 19,702 records and passes all 24 historical plus bounded-refinement checks. It also retains the counterexamples that justify each added rule. This matters because a smaller missed-refusal count is easy to obtain by denying more writes; only the joint decision comparison shows whether the new projection distinguishes exposure from an irrelevant body change.
+
+The residual policy also makes unknowns operational rather than decorative. A parse failure closes because the gate cannot recover a contract. A successfully parsed construct with runtime-dependent exposure remains an unscored unknown when the declared grammar cannot justify either outcome. ACK5BR does not convert that uncertainty into an automatic admission. Its three projections apply only to same-contract aliases, transparent same-file wrappers, and recursively literal dictionary unpacking. The tests therefore support a bounded semantic claim with a traceable denominator, not a blanket assertion that all remaining dynamic Python constructs are safe.
+
+\begin{table*}[t]
+\centering
+\caption{Contract semantics by evidence tier. Panel A contains gated semantic-expansion matrices; Panel B contains algorithm-level residual diagnostics; Panel C contains gated integration. ``Misses'' and ``false'' count the final named classifier unless a comparison is shown. Unknown observations and parse failures never enter compatible-admission denominators.}
+\label{tab:ast}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}L{0.085\textwidth}L{0.245\textwidth}rL{0.17\textwidth}r r r@{}}
+\toprule
+Stage & Added contract rule & Writes/env. & Missed-refusal comparison & False & Unknown & Parse closed \\
+\midrule
+\multicolumn{7}{@{}l@{}}{\textbf{A. Real gated semantic expansion}} \\
+ACK1 & Synchronous/asynchronous callable kind & 408 & Stable 48/120 $\rightarrow$ ACK1 0/120 & 0/72 & 0 & 12 \\
+ACK2 & Ordered decorator contracts & 972 & Stable 168/204; ACK1 156/204 $\rightarrow$ 0 & 0/108 & 0 & 12 \\
+ACK3 & Directly returned nested callables & 1,344 & Stable 168/180; ACK1 156/180; ACK2 144/180 $\rightarrow$ 0 & 0/144 & 0 & 12 \\
+ACK4 & Bounded indirect/transitive returns and aliases & 2,700 & Stable 348/360; ACK1 336; ACK2 324; ACK3 312 $\rightarrow$ 0 & ACK3 12/168 $\rightarrow$ 0 & 0 & 12 \\
+ACK5 & Extended lexical/exposure boundaries & 1,800 & 0/528 formal non-parse denials & 0/348 & 60 & 24 \\
+\midrule
+\multicolumn{7}{@{}l@{}}{\textbf{B. Algorithm-level residual-policy diagnostics}} \\
+ACK5FC & Full-function fail-closure for admitted residuals & 28 env. & ACK5 5 $\rightarrow$ ACK5FC 0 & 3 $\rightarrow$ 17 & declared & n/a \\
+ACK5BR & Bounded aliases, wrappers, and literal unpacks & 18 scored & ACK5 8 $\rightarrow$ ACK5BR 0 & 0 & 8 & n/a \\
+\midrule
+\multicolumn{7}{@{}l@{}}{\textbf{C. Real gated ACK5BR integration}} \\
+Scoped gate & Historical-compatible residual enforcement & 696 & ACK5 72 $\rightarrow$ ACK5BR 0 & 0 & 60/arm & 12/arm \\
+Default path & Ordinary API and persistent-service integration & 492 & 0/192 scored required refusals & 0/228 & 60 & 12 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Latency Decomposition and Systems Optimization}
+\label{sec:latency-results}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/fig5_latency.pdf}
+\caption{Four measurement rounds locate and reduce different bottlenecks. (a) Real-COW added latency over no gate. (b) Persistent-verdict savings and residual. (c) File-reference versus \code{memfd} absolute medians. (d) Direct audit I/O before and after WGA1. Each panel retains its original baseline; no total speedup is inferred by subtracting values across panels.}
+\Description{Four panels show fresh COW latency, persistent-verdict paired savings, memfd absolute latency, and audit I/O savings across two to 256 functions.}
+\label{fig:latency}
+\end{figure*}
+
+The first symbol gate added a median 140.72~ms per write in the single-size benchmark. Four deterministic source sizes then isolate process lifetime from AST work. At two functions, an empty preloaded Python process takes 118.46~ms, while the full preloaded verdict takes 130.09~ms. The equivalent warm pipeline takes 2.49~ms; fresh-minus-warm reaches 127.62~ms. Process lifetime therefore dominates small-file cost. At 256 functions, warm AST work becomes visible: the two parse calls rise from 0.095 to 10.566~ms and total warm work from 2.49 to 15.40~ms.
+
+Real COW adds more than a standalone differ. Paired admit-minus-no-gate medians are 168.12, 168.72, 174.43, and 191.15~ms for 2, 16, 64, and 256 functions. The close path includes shadow preparation, OCC, lease lookup, audit, and cleanup. I do not subtract the standalone differ from this total and label the remainder as an exact component.
+
+\paragraph{Persistent Unix-socket verdicts.}
+The first optimization removes repeated interpreter lifetime without changing the differ. A persistent service receives three length-delimited fields over a Unix socket and returns a status byte plus a JSON decision. Fresh-minus-persistent admit savings are 130.44, 132.70, 131.76, and 134.16~ms across the four sizes. Persistent-minus-no-gate residuals remain 46.79, 47.05, 51.20, and 63.83~ms. The service solves the dominant small-file bottleneck but leaves the rest of the write path visible.
+
+Direct profiling localizes that residual. Open-hook medians are 18.75--19.08~ms, including 8.89--8.99~ms of shared-reference registration and 7.75--8.06~ms of shadow/base preparation. Finish-shadow medians grow from 30.00 to 47.24~ms. Commit locking, OCC, rename, audit, and cleanup all remain material; the socket verdict grows most with source size.
+
+\paragraph{Anonymous \code{memfd} references.}
+File-backed reference groups require creation, truncation, mapping, close, and unlink operations. I replace that object with a four-byte anonymous \code{memfd} inherited across fork and explicitly passed across exec. Forced \code{memfd_create} failure returns \code{EMFILE} before candidate creation. End-to-end file-ref-minus-memfd savings are 11.46, 11.05, 10.93, and 10.98~ms. Direct registration saves 6.10--6.20~ms and close cleanup saves 2.79--2.98~ms. I report these components separately rather than presenting their sum as the whole end-to-end effect.
+
+\paragraph{Preopened append-descriptor auditing.}
+Server-stage tracing next identifies an audit floor. Two request/verdict audit calls cost 8.60--9.95~ms at small sizes, while old/new AST construction grows from 0.244~ms at two functions to 18.101~ms at 256. WGA1 opens one \code{O_APPEND|O_CLOEXEC} descriptor before readiness and immediately writes each event through \code{os.write} under the sequence lock. Direct audit I/O falls from 8.285--8.829~ms to 0.037--0.055~ms, saving 8.250--8.777~ms. End-to-end paired savings are 7.856--9.815~ms.
+
+Connection reuse is a useful negative result. Reusing one socket reduces connection counts, but most end-to-end intervals cross zero and lifecycle logging can erase the small steady-state benefit. This finding redirects optimization toward file and audit operations instead of declaring every persistent transport optimization successful.
+
+\begin{table*}[t]
+\centering
+\caption{Optimization effects in milliseconds. Absolute values are descriptive medians within the named round; paired effects use that round's frozen block estimator. The table intentionally avoids a fabricated cross-round final-latency total.}
+\label{tab:latency}
+\scriptsize
+\begin{tabular}{@{}L{0.14\textwidth}L{0.22\textwidth}L{0.20\textwidth}L{0.17\textwidth}L{0.17\textwidth}@{}}
+\toprule
+Stage & Bottleneck identified & Paired effect & Absolute context & Remaining cost \\
+\midrule
+Fresh COW & Python process lifetime; AST grows with size & Admit $-$ no gate: 168.12--191.15 & No gate: 3.84--3.95 & COW, OCC, lease, audit, cleanup \\
+Persistent verdict & Fresh interpreter spawn/imports/exit & Fresh $-$ persistent: 130.44--134.16 saved & Persistent admit: 50.84--67.70 & Persistent $-$ no gate: 46.79--63.83 \\
+\code{memfd} references & File-backed registration and cleanup & File-ref $-$ memfd: 10.93--11.46 saved & File-ref: 59.44--78.79; memfd: 48.60--67.49 & Shadow/base, OCC, AST, audit remain \\
+WGA1 audit & Per-event open/write/close descriptor & Direct audit: 8.250--8.777 saved; E2E: 7.856--9.815 saved & WGA1: 54.27--75.02; no gate: 5.26--5.31 & Size-dependent AST and remaining write path \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+The optimized append arm remains slower than no gate in its own round. Absolute append medians are 54.27--75.02~ms versus 5.26--5.31~ms without mediation. Component optimization has therefore reduced measured overhead, not eliminated it. Immediate post-crash audit visibility also differs from power-loss durability: WGA1 does not issue \code{fsync}, and its single-server sequence lock does not prove arbitrary multi-process log atomicity.
+
+\FloatBarrier
+\section{Pre-Registered Four-Arm Evaluation Framework}
+\label{sec:evaluation}
+
+\subsection{Arms and identification}
+The Agent study asks two questions. Does moving mediation into the environment improve clean integration over a strong protocol-only baseline? After holding enforcement fixed, how much additional benefit comes from exposing structured records without protocol adoption? Four arms are required to answer both.
+
+Every arm uses the same base revision, task intents, model pair, decoding parameters, tools, resource budgets, retry budgets, and independent acceptance gate. Both agents execute concurrently. Roles and model positions are counterbalanced, and arm order is randomized within each task--model--repeat block. B receives complete protocol documentation and a fair fallback budget but cannot load \cfs. C and D use byte-equivalent enforcement; only D exposes structured observation. A, C, and D provide no free-form agent-to-agent chat outside their assigned channels.
+
+\begin{table}[t]
+\centering
+\caption{Four treatment arms. Assignment follows intention to treat: B remains B after a protocol violation, and D remains D when nobody reads an observation.}
+\label{tab:arms}
+\scriptsize
+\begin{tabular}{@{}cL{0.25\columnwidth}L{0.20\columnwidth}L{0.25\columnwidth}@{}}
+\toprule
+Arm & Protocol & \cfs gate & Observation \\
+\midrule
+A & None & None & None \\
+B & Seamlock + fallback & Forbidden & Protocol-native \\
+C & None & Enabled & Ordinary errors \\
+D & None & Same as C & Whitelisted records \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Three confirmatory contrasts implement Equation~\ref{eq:metrics}. H1 checks covered-write enforcement in C/D and records bypasses. H2 estimates $\Delta$ and $\Pi$ without assuming either must be positive. H3 estimates $\Pi_{\mathrm{obs}}$ and logs exposure, actual reads, and behavior separately. H4 compares task-level wall/tail latency, throughput, token use, and failed integrations. Component microbenchmarks explain these costs but cannot test them.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/fig6_four_arm.pdf}
+\caption{Four-arm treatment design and local runner evidence. B has no \cfs gate; C/D differ only in observation visibility. The measured overlap bars summarize the reported 249--251~ms range for every normal local-process arm; they are not per-arm point estimates. The matched C/D study checks verdicts, errno, symbol sets, and final hashes.}
+\Description{Panel A compares protocol, gate, and observation assignments for four arms. Panel B shows measured local process overlap ranges and channel validation totals.}
+\label{fig:four-arm}
+\end{figure*}
+
+\subsection{Tasks, outcomes, and statistics}
+T1 uses a frozen stratified CooperBench sample of 40 tasks across Python, TypeScript, Go, and Rust~\cite{khatua2026cooperbench}. T2 constructs executable replays from independently traceable AgenticFlict co-active pull-request cases~\cite{ogenrwot2026agenticflict}. T3 repeats a stratified subset under a second framework. Admission requires an executable base, two task intents, and an independent acceptance predicate before arm outcomes are unblinded. A shortfall limits the claim; surrogate tasks cannot fill a quota.
+
+CIR is binary at the task-run level: compilation, task tests, and contract acceptance must all pass. Secondary outcomes include silent lost updates, semantic escapes, false refusals, wall-time quantiles, fixed-concurrency throughput, tokens, provider cost, retries, protocol compliance, observation uptake, and time to first valid integration. A refusal followed by a bypass remains a semantic escape even if tests pass. Stale \code{EAGAIN} and semantic \code{EACCES} receive separate counts.
+
+The independent experimental unit is \code{task_id}, not a write or retry. Paired differences form inside task--model--repeat blocks and aggregate with equal task weights. The preregistered analysis uses 10,000 paired task-cluster bootstrap resamples with seed 20261207 and Holm correction across the three contrasts within each task set. Infrastructure failures remain distinguishable from valid task failures, and best/worst sensitivity bounds accompany complete paired estimates. Repeat counts are frozen before unblinding; significance does not control optional stopping.
+
+Aggregation preserves that unit all the way to the reported interval. A task with thousands of writes contributes no more weight than a task with one integration decision. Complete and missing outcomes enter separately: a provider failure or a broken runner can remove a paired contrast from the complete-case estimate, but it cannot quietly become a clean integration or an agent mistake. Best- and worst-case assignment of those missing outcomes supplies a sensitivity bound. If the bound reverses a conclusion, I report fragility rather than choosing the more favorable denominator.
+
+Randomization and inference answer different threats. Counterbalancing limits systematic role and arm-order imbalance; task-cluster resampling reflects uncertainty across admitted tasks. Neither procedure turns ten repeat blocks into ten independent repositories. Neither transforms a deterministic adapter cell into an LLM observation. These rules make the future effect estimates interpretable before any model output can influence the analysis.
+
+\begin{table}[t]
+\centering
+\caption{Planned task matrix. Counts are execution targets, not completed Agent runs. Episodes count both concurrent agents in each four-arm run.}
+\label{tab:tasks}
+\scriptsize
+\begin{tabular}{@{}L{0.28\columnwidth}rrr@{}}
+\toprule
+Set & Tasks & Blocks & Four-arm runs \\
+\midrule
+T1: CooperBench & 40 & 10 & 1,600 \\
+T2: independent replay & 20 & 10 & $\geq800$ \\
+T3: second framework & 12 & 5 & $\geq240$ \\
+S1: controlled bridge & frozen before run & 10 & reported separately \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Validated concurrent process pipeline}
+The independent runner launches two local processes under a dual ready/start barrier. Both must write ready receipts before the common start opens. The common gate receives no arm label or mediation environment. A/B reject supplied gate state; C/D reject observation variables in the shared gate environment; non-B arms reject protocol documents. Nonempty run directories cannot be overwritten, and secret-bearing command arguments are forbidden.
+
+Eight adapter cells pass 14 checks. Every normal arm has approximately 249--251~ms of measured process overlap. B exposes protocol documentation without preloading \cfs; C and D have identical gate-library and shared-environment hashes, with only D exposing the observation file. A malformed gate result, missing ready receipt, or provider-error receipt follows the infrastructure path rather than becoming a semantic outcome.
+
+Live integration adds a peer-bound Unix protocol endpoint for B and an incremental WGA1 observation stream for D. Two B and two D cells pass 40/40 checks. The observation converter validates sequence links and emits whitelisted records, while actual reads and behavior use separate receipts. A matched C/D study then executes 36 runs and 72 local processes across OCC, ordered-close, TTL, and verdict-error scenarios. All 24 C/D comparisons match on actor/target, verdict, errno, symbol sets, and final hashes after request--verdict--trace identity checks. This establishes exact mechanism equivalence for the local fixture.
+
+\begin{table}[t]
+\centering
+\caption{What the local process pipeline validates. The rightmost column prevents plumbing checks from being promoted into behavioral estimates.}
+\label{tab:pipeline}
+\scriptsize
+\begin{tabular}{@{}L{0.24\columnwidth}L{0.28\columnwidth}L{0.28\columnwidth}@{}}
+\toprule
+Check & Measured evidence & What it does not identify \\
+\midrule
+Concurrent start & 8 cells; 14 checks; $\approx$249--251~ms overlap per normal arm & Model quality or task success \\
+Arm separation & B has protocol without gate; C/D share gate state & Voluntary protocol compliance \\
+Live B/D integration & 40/40 checks over four two-process cells & LLM reads, repair, or reasoning \\
+Matched C/D behavior & 36 runs, 72 processes; 24/24 exact mechanism comparisons & Statistical equivalence over Agent workloads \\
+Protocol-only baseline & 42 runs; compliant B and B-ignore both retained & Protocol premium $\Pi$ \\
+Statistics implementation & Fixed-seed cluster/bootstrap and missingness checks & An observed effect size \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The protocol baseline deliberately includes non-compliance. On deterministic conflict fixtures, compliant protocol and enforcement cells use the same bounded compatible fallback, while B-ignore writes after a valid rejection and produces a semantic escape. Message validity and clean finish therefore cannot replace the independent gate. I exclude surrogate CIR values and synthetic heterogeneity simulations from the confirmatory reporting path; they validate code or generate hypotheses, not coordination effects.
+
+\FloatBarrier
+\section{Threats to Validity and Limitations}
+\label{sec:threats}
+
+\paragraph{Interposition is not kernel mediation.}
+Dynamic-loader interposition covers libc calls in dynamically linked processes. Raw syscalls and static binaries bypass it. Path-based lease resolution cannot dominate hard-link aliases, and direct \code{SYS_clone} bypasses the tested fork hook. The 20/22 result is therefore an explicit coverage measurement, not a universal sandbox guarantee. A stronger design needs inode-keyed kernel mediation and adversarial namespace testing.
+
+\paragraph{Semantic and liveness limits.}
+The ACK sequence covers declared lexical and exposure grammars, not arbitrary Python behavior, other languages, dynamic keys, opaque higher-order calls, or all decorator semantics. Unknown observations must not be relabelled as errors or successes. OCC protects newer commits but discards stale candidates. Ordered-close controllers and predeclared edits do not establish automatic merging, fairness, arbitrary-schedule progress, or starvation freedom. Token fencing covers lease-table mutation rather than repository writes.
+
+\paragraph{Measurements are environment-specific.}
+Latency ratios depend on this filesystem, Python runtime, and local Unix-socket service. The optimization rounds share a method but not one absolute baseline, so their effects cannot be summed into a single end-to-end claim. \code{memfd} is Linux-specific. File/directory fsync improves selected crash properties without proving power-loss durability, and WGA1 favors immediate visibility over durable synchronous logging. Small deterministic timing cells limit precision for minor effects.
+
+\paragraph{External and behavioral validity require the Agent study.}
+Fixed mechanism cases validate the implementation but are not a random sample of collaborative development. CooperBench, independent replay, and a second framework can reduce this limitation only after executable admission and concurrent model execution. The current evidence contains no real LLM trajectories, model-driven uptake, or task-level CIR estimates. Credentials, isolated execution, and admitted tasks must supply that evidence before $\Delta$, $\Pi$, or $\Pi_{\mathrm{obs}}$ can support a behavioral claim.
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+I have treated multi-agent coordination as an environment property rather than only an agent behavior. Protocols remain useful for expressing intent, but their leases cannot guarantee repository safety when a model forgets, ignores, or misapplies them. \cfs moves the decision to the write path: L0 refuses a covered conflict without protocol adoption, L1 exposes the same decision as optional structured information, and L2 retains voluntary negotiation. The mechanism defines the minimum behavior a correct system needs, rather than the maximum behavior an agent might voluntarily provide. This separation replaces a vague claim that agents ``coordinate better'' with a precise question about which layer supplies which guarantee.
+
+The prototype shows that an unprivileged implementation can enforce that boundary under real concurrency. COW shadows isolate candidates; immutable-base OCC stops stale replacement; shared fork/exec references make last close meaningful; indexed leases, token fencing, and conservative reaping make the state practical to manage. The 20/22 coverage audit also gives the guarantee a measurable edge. The AST sequence exposes a second systems lesson: parsing syntax is not enough to define a public contract. ACK1--ACK5BR repair specific invocation, decoration, return, alias, and exposure failures while keeping missed and false refusals visible. Persistent verdicts, \code{memfd} references, and WGA1 then remove three measured bottlenecks without hiding the remaining overhead. This decomposition turns an opaque refusal cost into removable process, reference, and audit work, while leaving a residual that future designs must address.
+
+The four-arm framework turns these mechanism results into a research method for future Agent studies. Comparing no mediation, protocol-only adoption, environment enforcement, and enforcement plus observation separates $\Pi$, $\Delta$, and $\Pi_{\mathrm{obs}}$ instead of attributing every improvement to the newest coordination tool. The same discipline can guide other multi-agent environments: define the enforced state transition, hold the acceptance gate fixed, and measure exposure and behavioral uptake as different events. The broader goal is not to eliminate cooperation. It is to make safety independent of cooperation, then determine empirically where cooperation still earns its cost.
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+
+\appendix
+\renewcommand{\code}[1]{\pathcode{#1}}
+\section{Reproducibility and Artifact Provenance}
+\label{app:repro}
+
+\subsection{Artifact layout and execution}
+The artifact separates the C interposition library, lease and differ code, persistent services, deterministic controllers, frozen raw outputs, audit implementations, figure scripts, and manuscript sources. The original working paper remains unchanged; this formal version lives in \code{paper/formal/}. Experiments require Linux, GNU11, Python 3, and the recorded local filesystem. They do not require root, Docker, model credentials, or browser state.
+
+The main reproduction sequence is: rebuild the C variants with the recorded GNU11 flags; run the focused unit/integration suite; verify the raw-output guards; execute only the selected frozen matrix into a new result directory; run the independent disk auditor; rebuild figures from retained summaries; compile the paper with \code{pdflatex} and \code{bibtex}. Nonempty formal result directories are never overwritten. A missing raw record or an unexpected final hash stops admission to a summary table.
+
+\begin{table}[H]
+\centering
+\caption{Artifact map. Paths are relative to the research project root; public artifact and GitHub URLs remain publication placeholders.}
+\label{tab:artifact-map}
+\scriptsize
+\begin{tabular}{@{}L{0.22\columnwidth}L{0.54\columnwidth}@{}}
+\toprule
+Component & Project path \\
+\midrule
+C/Python mechanisms & \code{experiments/cow_symbol/}, \code{experiments/persistent_symbol/} \\
+Lease and lifetime studies & \code{experiments/results/indexed_leases/}, \code{adversarial/}, \code{retry_matrix/} \\
+Semantic matrices & \code{experiments/results/ack*/}, \code{experiments/results/ack5br_default_v66/} \\
+Latency studies & \code{experiments/results/ast_cost/}, \code{persistent_symbol/}, \code{refmap_registration/}, \code{verdict_audit_append/} \\
+Four-arm runner & \code{experiments/confirmatory_runner.py}, \code{experiments/agent_study_statistics.py} \\
+Formal paper & \code{paper/formal/main.tex}, \code{main.pdf} \\
+Figure source/data & \code{paper/formal/make_figures.py}, \code{figures/figure_data.csv} \\
+Reading and decisions & \code{READING_LEDGER_20261211.md}, \code{RESEARCH_METHODS_AND_DECISIONS_20261211.md} \\
+Complete frozen archive & \code{FULL_RESEARCH_ARCHIVE_20261211.zip} plus split volumes and receipt \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection*{Recommended citation}
+\footnotesize
+\begin{verbatim}
+@misc{zhao2026cfs,
+  author = {Jiawei Zhao},
+  title  = {C-fs: Zero-Cooperation
+            Write-Time Enforcement
+            for Multi-Agent Software Engineering},
+  year   = {2026},
+  howpublished = {arXiv preprint arXiv:XXXX.XXXXX},
+  note   = {Independent Researcher.
+            Artifact: [artifact URL]}
+}
+\end{verbatim}
+
+\subsection{Consolidated evidence index}
+Table~\ref{tab:evidence-index} replaces the working paper's version-by-version chronology with links from each scientific claim to its raw evidence. Raw outputs retain their original seeds, configurations, result paths, and failure directories. The formal manuscript selects summaries but does not alter those records.
+
+\begin{table*}[t]
+\centering
+\caption{Evidence index for the condensed evaluation. ``Mechanism'' means real local writes/processes; ``algorithm'' means differ/statistical execution without an Agent; ``adapter'' means deterministic local-process pipeline evidence.}
+\label{tab:evidence-index}
+\scriptsize
+\renewcommand{\arraystretch}{0.96}
+\begin{tabular}{@{}L{0.16\textwidth}L{0.14\textwidth}L{0.25\textwidth}L{0.29\textwidth}@{}}
+\toprule
+Claim cluster & Evidence tier & Primary frozen result roots & Main-paper destination \\
+\midrule
+Write-path containment & Mechanism & \code{results/write_paths_symbol_api/}, \code{results/nonopen_alias/} & Fig.~\ref{fig:coverage}; \S\ref{sec:coverage-results} \\
+OCC, fork/exec, retry, reaper & Mechanism & \code{results/adversarial/}, \code{results/retry_matrix/}, \code{results/robustness/} & Fig.~\ref{fig:concurrency-scale}; Table~\ref{tab:concurrency} \\
+Indexed leases and token fencing & Mechanism & \code{results/indexed_leases/}, \code{results/lease_concurrency/} & Fig.~\ref{fig:concurrency-scale}(b); \S\ref{sec:concurrency-results} \\
+Cross-owner union and overflow & Mechanism & \code{results/crossowner/}, \code{results/rowcount_overflow/} & Table~\ref{tab:concurrency}; Appendix evidence ledger \\
+ACK1--ACK5 & Mechanism & \code{results/ack1_callable_kind/}, \code{ack2_decorator/}, \code{ack3_returned_nested/}, \code{ack4_indirect_return/}, \code{ack5_formal/} & Table~\ref{tab:ast}A \\
+ACK5FC and ACK5BR policy & Algorithm & \code{results/ack5fc_policy/}, \code{results/ack5br_policy/} & Table~\ref{tab:ast}B \\
+ACK5BR gate/default integration & Mechanism & \code{results/ack5br_gate/}, \code{results/ack5br_default_v66/} & Table~\ref{tab:ast}C \\
+Latency optimization chain & Mechanism timing & \code{results/ast_cost/}, \code{persistent_symbol/}, \code{refmap_registration/}, \code{verdict_audit_append/} & Fig.~\ref{fig:latency}; Table~\ref{tab:latency} \\
+Four-arm channels and C/D equivalence & Adapter + mechanism & \code{results/confirmatory_runner/}, \code{live_agent_integration/}, \code{protocol_baseline_study/} & Fig.~\ref{fig:four-arm}; Table~\ref{tab:pipeline} \\
+Cluster inference and sensitivity & Algorithm & \code{experiments/agent_study_statistics.py}, retained algorithm fixtures & \S\ref{sec:evaluation}; no effect-size table \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Development failures that changed the design}
+Failures are evidence about the mechanism and the measurement harness. I retain representative classes rather than reproducing a chronological account of every attempt. Each failed directory preserves its original logs and is excluded from formal counts when the preregistration requires exclusion.
+
+\begin{table*}[t]
+\centering
+\caption{Representative preserved failures and their design consequences.}
+\label{tab:failures}
+\scriptsize
+\renewcommand{\arraystretch}{0.96}
+\begin{tabular}{@{}L{0.19\textwidth}L{0.27\textwidth}L{0.35\textwidth}@{}}
+\toprule
+Failure & Root cause & Correction and preserved lesson \\
+\midrule
+Expected refusal never occurs & Lease command and writer inherited different lease-table paths & Assert lease bytes, refusal events, and final target together; a clean final tree alone is insufficient \\
+Concurrent renewal loses workers & Shared temporary pathname and token-free release & Unique temporary files, reentrant lock, fork reset, and token-conditioned mutation \\
+Fork child changes target after parent close & Reference count was process-local & Share fork/exec references and finalize only at last close \\
+Compatible writer erases a newer update & No immutable-base comparison at commit & Return stale \code{EAGAIN}; never overwrite through an older shadow \\
+Cross-owner conflict disappears & Lookup stopped at the first live foreign row & Aggregate all rows, prioritize whole path, fail closed on union overflow \\
+AST gate admits semantic changes & Callable kind, decorators, returned exposure, and aliases were outside the projection & Add bounded ACK stages and score missed plus false refusals \\
+Blanket residual denial hurts compatibility & Full-function fail-closure treats body-only edits as conflicts & Replace with exposure-specific bounded refinement and explicit unknowns \\
+First formal TTL evidence is overwritten & Early and late cases shared artifact paths & Freeze immutable evidence per write and preserve failed formal-01 separately \\
+Independent ACK5BR audit mismatch & Auditor compared default-adapter hashes against core hashes & Correct only the mapping; retain 492 raw rows and the failed auditor unchanged \\
+Cold source-overlay reproduction fails & Fixtures, mount identity, and absolute path assumptions were missing & Preserve failed attempts; distribute a complete frozen archive with environment receipt \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Audit and provenance summary}
+The v0.66 working paper passed 139/139 joint audit checks. ACK5BR default integration passed 7,116/7,116 production checks, 9,234/9,234 independent raw/fresh-differential checks, 121/121 source-ZIP checks, and 299/299 no-injection regression tests. The full research archive contains 657,168 file paths and 255,384 unique blobs; its complete verification passed before distribution. These checks establish consistency between retained artifacts, not portability to arbitrary systems.
+
+\begin{table}[H]
+\centering
+\caption{Root artifact digests. Per-file SHA-256 ledgers remain with the raw artifact and archive receipts; no hash is used as evidence of semantic correctness by itself.}
+\label{tab:digests}
+\scriptsize
+\begin{tabular}{@{}L{0.28\columnwidth}L{0.57\columnwidth}@{}}
+\toprule
+Artifact & SHA-256 \\
+\midrule
+Working-paper PDF v0.66 & \hash{1f8585516fbee4510280dfcfe59580652fb8cfefb763155e06c1446ca0fb8674} \\
+Working-paper source v0.66 & \hash{c0569f392c774ba416a34817ab0bfc6862754a35513beb742a46baba83c87c63} \\
+Chinese frozen manuscript & \hash{d1633cd1870cd5bd59380c54c701cbdc7d69fb897e3ec4e9128dbf362f663035} \\
+Full research archive & \hash{8f092d397730c28f782d64e75620a173606878f9278ee150c60749d580534bf1} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Figure~\ref{fig:latency} and the other condensed figures are generated by \code{paper/formal/make_figures.py}. \code{figure_data.csv} stores plotted numerical values, while \code{figure_provenance.json} records sources, transformations, palette, and software versions. Every latency panel names its measurement round. No cross-round speedup, missing Agent outcome, or unknown semantic label is inferred during figure generation.
+
+\end{document}

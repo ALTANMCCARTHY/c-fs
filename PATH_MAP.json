@@ -1,0 +1,63 @@
+{
+  "experiments/agent_study_statistics.py": [
+    "experiments/pipeline/agent_study_statistics.py"
+  ],
+  "experiments/confirmatory_runner.py": [
+    "experiments/pipeline/confirmatory_runner.py"
+  ],
+  "experiments/cow_symbol/": [
+    "experiments/cfs/",
+    "experiments/pipeline/cow_residual.py"
+  ],
+  "experiments/persistent_symbol/": [
+    "experiments/pipeline/persistent_symbol.py",
+    "experiments/results/persistent_symbol/"
+  ],
+  "path_semantics": "Paths are relative to the project root in this archive.",
+  "results/ack1_callable_kind/": [
+    "experiments/results/ast_contract_semantics_ack1/"
+  ],
+  "results/ack2_decorator/": [
+    "experiments/results/ast_decorator_semantics_ack2/"
+  ],
+  "results/ack3_returned_nested/": [
+    "experiments/results/ast_nested_factory_ack3/"
+  ],
+  "results/ack4_indirect_return/": [
+    "experiments/results/ast_indirect_return_ack4/",
+    "experiments/results/ast_indirect_return_ack4_statistics/"
+  ],
+  "results/ack5_formal/": [
+    "experiments/results/ast_ack5_formal/",
+    "experiments/results/ast_ack5_formal_statistics/"
+  ],
+  "results/ack5br_default_v66/": [
+    "experiments/results/ast_ack5br_default_propagation_v66/"
+  ],
+  "results/ack5br_gate/": [
+    "experiments/results/ast_ack5br_compat_integration_v65/"
+  ],
+  "results/ack5br_policy/": [
+    "experiments/results/ast_ack5_bounded_residual_v64/"
+  ],
+  "results/ack5fc_policy/": [
+    "experiments/results/ast_ack5_unknown_policy_v63/"
+  ],
+  "results/crossowner/": [
+    "experiments/results/lease_crossowner_propagation/"
+  ],
+  "results/lease_concurrency/": [
+    "experiments/results/lease_crossowner_nonopen_concurrency_ttl/"
+  ],
+  "results/live_agent_integration/": [
+    "experiments/results/agent_channel_live/",
+    "experiments/results/agent_channel_cd_adversarial/"
+  ],
+  "results/nonopen_alias/formal/": [
+    "experiments/results/lease_nonopen_overlap_ttl_alias/"
+  ],
+  "results/rowcount_overflow/": [
+    "experiments/results/lease_crossowner_rowcount/",
+    "experiments/results/lease_crossowner_overflow/"
+  ]
+}

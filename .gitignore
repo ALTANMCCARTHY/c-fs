@@ -1,0 +1,74 @@
+# Internal preparation notes (not for publication)
+_prep/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+env/
+*.egg-info/
+
+# Build products (prebuilt Linux .so libraries under experiments/ are tracked as artifact files)
+build/
+dist/
+*.o
+*.a
+*.d
+*.out
+
+# Secrets and local configuration
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.kdbx
+
+# Large archives and split volumes (distributed separately; see ARTIFACT.md)
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+*.rar
+*.part-*
+FULL_RESEARCH_ARCHIVE_*
+
+# Large frozen result tree (distributed in the complete project-tree release)
+experiments/results/*
+!experiments/results/README.md
+MANIFEST.jsonl
+
+# Third-party checkouts, datasets and toolchains. Fetch at pinned versions instead;
+# force-add only after the license review recorded in THIRD_PARTY_NOTICES.md.
+agents-compat-matrix/external/
+experiments/assets/
+
+# Scratch and preview artifacts
+.tmp-*/
+.tmp-tool-results/
+paper/.preview/
+*.restore-partial
+
+# LaTeX intermediates (paper source, main.bbl, and final PDF are tracked)
+*.aux
+*.blg
+*.fdb_latexmk
+*.fls
+*.synctex.gz
+*.toc
+*.lof
+*.lot
+paper/**/*.log
+paper/formal/test_author.*
+
+# Editor and OS noise
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini

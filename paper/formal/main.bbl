@@ -1,0 +1,370 @@
+%%% -*-BibTeX-*-
+%%% Do NOT edit. File created by BibTeX with style
+%%% ACM-Reference-Format-Journals [18-Jan-2012].
+
+\begin{thebibliography}{22}
+
+%%% ====================================================================
+%%% NOTE TO THE USER: you can override these defaults by providing
+%%% customized versions of any of these macros before the \bibliography
+%%% command.  Each of them MUST provide its own final punctuation,
+%%% except for \shownote{} and \showURL{}.  The latter does
+%%% not use final punctuation, in order to avoid confusing it with
+%%% the Web address.
+%%%
+%%% To suppress output of a particular field, define its macro to expand
+%%% to an empty string, or better, \unskip, like this:
+%%%
+%%% \newcommand{\showURL}[1]{\unskip}   % LaTeX syntax
+%%%
+%%% \def \showURL #1{\unskip}           % plain TeX syntax
+%%%
+%%% ====================================================================
+
+\ifx \showCODEN    \undefined \def \showCODEN     #1{\unskip}     \fi
+\ifx \showISBNx    \undefined \def \showISBNx     #1{\unskip}     \fi
+\ifx \showISBNxiii \undefined \def \showISBNxiii  #1{\unskip}     \fi
+\ifx \showISSN     \undefined \def \showISSN      #1{\unskip}     \fi
+\ifx \showLCCN     \undefined \def \showLCCN      #1{\unskip}     \fi
+\ifx \shownote     \undefined \def \shownote      #1{#1}          \fi
+\ifx \showarticletitle \undefined \def \showarticletitle #1{#1}   \fi
+\ifx \showURL      \undefined \def \showURL       {\relax}        \fi
+% The following commands are used for tagged output and should be
+% invisible to TeX
+\providecommand\bibfield[2]{#2}
+\providecommand\bibinfo[2]{#2}
+\providecommand\natexlab[1]{#1}
+\providecommand\showeprint[2][]{arXiv:#2}
+\makeatletter
+\@ifundefined{NAT@parse@date}{}{\let\NAT@parse@date@orig\NAT@parse@date}
+\@ifundefined{NAT@parse@date}{}{\def\NAT@parse@date#1#2#3#4#5#6@@{\NAT@parse@date@orig#1#2#3#4#5#6@@\def\NAT@tempyear{0000}\def\NAT@tempexlab{{?}}\ifx\NAT@year\NAT@tempyear\ifx\NAT@exlab\NAT@tempexlab\def\NAT@date{[n.\,d.]}\else\edef\NAT@date{[n.\,d.]\NAT@exlab}\fi\fi}}
+\makeatother
+
+\bibitem[Apel et~al\mbox{.}(2011)]%
+        {apel2011semistructured}
+\bibfield{author}{\bibinfo{person}{Sven Apel}, \bibinfo{person}{J{\"o}rg
+  Liebig}, \bibinfo{person}{Benjamin Brandl}, \bibinfo{person}{Christian
+  Lengauer}, {and} \bibinfo{person}{Christian K{\"a}stner}.}
+  \bibinfo{year}{2011}\natexlab{}.
+\newblock \showarticletitle{Semistructured Merge: Rethinking Merge in Revision
+  Control Systems}. In \bibinfo{booktitle}{\emph{Proceedings of the 19th ACM
+  SIGSOFT Symposium and the 13th European Conference on Foundations of Software
+  Engineering (ESEC/FSE)}}. \bibinfo{publisher}{ACM}, \bibinfo{address}{New
+  York, NY, USA}, \bibinfo{pages}{190--200}.
+\newblock
+\href{https://doi.org/10.1145/2025113.2025141}{doi:\nolinkurl{10.1145/2025113.2025141}}
+
+
+\bibitem[Brun et~al\mbox{.}(2011)]%
+        {brun2011proactive}
+\bibfield{author}{\bibinfo{person}{Yuriy Brun}, \bibinfo{person}{Reid Holmes},
+  \bibinfo{person}{Michael~D. Ernst}, {and} \bibinfo{person}{David Notkin}.}
+  \bibinfo{year}{2011}\natexlab{}.
+\newblock \showarticletitle{Proactive Detection of Collaboration Conflicts}. In
+  \bibinfo{booktitle}{\emph{Proceedings of the 19th ACM SIGSOFT Symposium and
+  the 13th European Conference on Foundations of Software Engineering
+  (ESEC/FSE)}}. \bibinfo{publisher}{ACM}, \bibinfo{address}{New York, NY, USA},
+  \bibinfo{pages}{168--178}.
+\newblock
+\href{https://doi.org/10.1145/2025113.2025139}{doi:\nolinkurl{10.1145/2025113.2025139}}
+
+
+\bibitem[Ellis and Gibbs(1989)]%
+        {ellis1989groupware}
+\bibfield{author}{\bibinfo{person}{Clarence~A. Ellis} {and}
+  \bibinfo{person}{Simon~J. Gibbs}.} \bibinfo{year}{1989}\natexlab{}.
+\newblock \showarticletitle{Concurrency Control in Groupware Systems}.
+\newblock \bibinfo{journal}{\emph{ACM SIGMOD Record}} \bibinfo{volume}{18},
+  \bibinfo{number}{2} (\bibinfo{year}{1989}), \bibinfo{pages}{399--407}.
+\newblock
+\href{https://doi.org/10.1145/66926.66963}{doi:\nolinkurl{10.1145/66926.66963}}
+
+
+\bibitem[Gray and Reuter(1993)]%
+        {gray1993transaction}
+\bibfield{author}{\bibinfo{person}{Jim Gray} {and} \bibinfo{person}{Andreas
+  Reuter}.} \bibinfo{year}{1993}\natexlab{}.
+\newblock \bibinfo{booktitle}{\emph{Transaction Processing: Concepts and
+  Techniques}}.
+\newblock \bibinfo{publisher}{Morgan Kaufmann Publishers},
+  \bibinfo{address}{San Mateo, CA}.
+\newblock
+\showISBNx{9781558601901}
+\urldef\tempurl%
+\url{https://dl.acm.org/doi/book/10.5555/573304}
+\showURL{%
+\tempurl}
+
+
+\bibitem[Jimenez et~al\mbox{.}(2024)]%
+        {jimenez2024swebench}
+\bibfield{author}{\bibinfo{person}{Carlos~E. Jimenez}, \bibinfo{person}{John
+  Yang}, \bibinfo{person}{Alexander Wettig}, \bibinfo{person}{Shunyu Yao},
+  \bibinfo{person}{Kexin Pei}, \bibinfo{person}{Ofir Press}, {and}
+  \bibinfo{person}{Karthik~R. Narasimhan}.} \bibinfo{year}{2024}\natexlab{}.
+\newblock \showarticletitle{{SWE-bench}: Can Language Models Resolve Real-World
+  {GitHub} Issues?}. In \bibinfo{booktitle}{\emph{The Twelfth International
+  Conference on Learning Representations}}. \bibinfo{numpages}{51}~pages.
+\newblock
+\urldef\tempurl%
+\url{https://openreview.net/forum?id=VTF8yNQM66}
+\showURL{%
+\tempurl}
+
+
+\bibitem[Kassis et~al\mbox{.}(2026)]%
+        {kassis2026scientificagentskills}
+\bibfield{author}{\bibinfo{person}{Timothy Kassis}, \bibinfo{person}{Vinayak
+  Agarwal}, \bibinfo{person}{Yuhuan He}, \bibinfo{person}{Darshil Patel}, {and}
+  \bibinfo{person}{Aubrey~M. Brueckner}.} \bibinfo{year}{2026}\natexlab{}.
+\newblock \bibinfo{title}{Scientific Agent Skills: A Library of Procedural
+  Knowledge for Research Agents}.
+\newblock
+\showeprint[arxiv]{2609.00065}~[cs.CL]
+\href{https://doi.org/10.48550/arXiv.2609.00065}{doi:\nolinkurl{10.48550/arXiv.2609.00065}}
+\newblock
+\shownote{Version 2, revised 2 September 2026; figure-design and export-audit
+  procedures}.
+
+
+\bibitem[Khatua et~al\mbox{.}(2026)]%
+        {khatua2026cooperbench}
+\bibfield{author}{\bibinfo{person}{Arpandeep Khatua}, \bibinfo{person}{Hao
+  Zhu}, \bibinfo{person}{Peter Tran}, \bibinfo{person}{Arya Prabhudesai},
+  \bibinfo{person}{Frederic Sadrieh}, \bibinfo{person}{Johann~K. Lieberwirth},
+  \bibinfo{person}{Xinkai Yu}, \bibinfo{person}{Yicheng Fu},
+  \bibinfo{person}{Michael~J. Ryan}, \bibinfo{person}{Jiaxin Pei}, {and}
+  \bibinfo{person}{Diyi Yang}.} \bibinfo{year}{2026}\natexlab{}.
+\newblock \bibinfo{title}{{CooperBench}: Why Coding Agents Cannot be Your
+  Teammates Yet}.
+\newblock
+\showeprint[arxiv]{2601.13295}~[cs.LG]
+\urldef\tempurl%
+\url{https://arxiv.org/abs/2601.13295}
+\showURL{%
+\tempurl}
+
+
+\bibitem[Kung and Robinson(1981)]%
+        {kung1981optimistic}
+\bibfield{author}{\bibinfo{person}{H.~T. Kung} {and} \bibinfo{person}{John~T.
+  Robinson}.} \bibinfo{year}{1981}\natexlab{}.
+\newblock \showarticletitle{On Optimistic Methods for Concurrency Control}.
+\newblock \bibinfo{journal}{\emph{ACM Transactions on Database Systems}}
+  \bibinfo{volume}{6}, \bibinfo{number}{2} (\bibinfo{year}{1981}),
+  \bibinfo{pages}{213--226}.
+\newblock
+\href{https://doi.org/10.1145/319566.319567}{doi:\nolinkurl{10.1145/319566.319567}}
+
+
+\bibitem[Le{\ss}enich et~al\mbox{.}(2015)]%
+        {lessenich2015jdime}
+\bibfield{author}{\bibinfo{person}{Olaf Le{\ss}enich}, \bibinfo{person}{Sven
+  Apel}, {and} \bibinfo{person}{Christian Lengauer}.}
+  \bibinfo{year}{2015}\natexlab{}.
+\newblock \showarticletitle{Balancing Precision and Performance in Structured
+  Merge}.
+\newblock \bibinfo{journal}{\emph{Automated Software Engineering}}
+  \bibinfo{volume}{22}, \bibinfo{number}{3} (\bibinfo{year}{2015}),
+  \bibinfo{pages}{367--397}.
+\newblock
+\href{https://doi.org/10.1007/s10515-014-0151-5}{doi:\nolinkurl{10.1007/s10515-014-0151-5}}
+
+
+\bibitem[Li et~al\mbox{.}(2023)]%
+        {li2023camel}
+\bibfield{author}{\bibinfo{person}{Guohao Li}, \bibinfo{person}{Hasan Abed
+  Al~Kader Hammoud}, \bibinfo{person}{Hani Itani}, \bibinfo{person}{Dmitrii
+  Khizbullin}, {and} \bibinfo{person}{Bernard Ghanem}.}
+  \bibinfo{year}{2023}\natexlab{}.
+\newblock \bibinfo{title}{{CAMEL}: Communicative Agents for ``Mind''
+  Exploration of Large Language Model Society}.
+\newblock
+\showeprint[arxiv]{2303.17760}~[cs.AI]
+\urldef\tempurl%
+\url{https://arxiv.org/abs/2303.17760}
+\showURL{%
+\tempurl}
+
+
+\bibitem[{Linux man-pages Project}(2026)]%
+        {ldso2024}
+\bibfield{author}{\bibinfo{person}{{Linux man-pages Project}}.}
+  \bibinfo{year}{2026}\natexlab{}.
+\newblock \bibinfo{title}{\texttt{ld.so(8)}: Dynamic Linker Interposition via
+  \texttt{LD\_PRELOAD}}.
+\newblock
+\urldef\tempurl%
+\url{https://man7.org/linux/man-pages/man8/ld.so.8.html}
+\showURL{%
+\tempurl}
+\newblock
+\shownote{Linux man-pages 6.19, 3 August 2026; \texttt{LD\_PRELOAD}
+  interposition and direct-syscall boundary}.
+
+
+\bibitem[Mens(2002)]%
+        {mens2002survey}
+\bibfield{author}{\bibinfo{person}{Tom Mens}.} \bibinfo{year}{2002}\natexlab{}.
+\newblock \showarticletitle{A State-of-the-Art Survey on Software Merging}.
+\newblock \bibinfo{journal}{\emph{IEEE Transactions on Software Engineering}}
+  \bibinfo{volume}{28}, \bibinfo{number}{5} (\bibinfo{year}{2002}),
+  \bibinfo{pages}{449--462}.
+\newblock
+\href{https://doi.org/10.1109/TSE.2002.1000449}{doi:\nolinkurl{10.1109/TSE.2002.1000449}}
+
+
+\bibitem[Ogenrwot and Businge(2026)]%
+        {ogenrwot2026agenticflict}
+\bibfield{author}{\bibinfo{person}{Daniel Ogenrwot} {and} \bibinfo{person}{John
+  Businge}.} \bibinfo{year}{2026}\natexlab{}.
+\newblock \bibinfo{title}{{AgenticFlict}: A Large-Scale Dataset of Merge
+  Conflicts in {AI} Coding Agent Pull Requests on {GitHub}}.
+\newblock
+\showeprint[arxiv]{2604.03551}~[cs.SE]
+\urldef\tempurl%
+\url{https://arxiv.org/abs/2604.03551}
+\showURL{%
+\tempurl}
+\newblock
+\shownote{Accepted at the 3rd ACM International Conference on AI-Powered
+  Software (AIware 2026)}.
+
+
+\bibitem[Pugachev(2025)]%
+        {pugachev2025codecrdt}
+\bibfield{author}{\bibinfo{person}{Sergey Pugachev}.}
+  \bibinfo{year}{2025}\natexlab{}.
+\newblock \bibinfo{title}{{CodeCRDT}: Observation-Driven Coordination for
+  Multi-Agent {LLM} Code Generation}.
+\newblock
+\showeprint[arxiv]{2510.18893}~[cs.DC]
+\urldef\tempurl%
+\url{https://arxiv.org/abs/2510.18893}
+\showURL{%
+\tempurl}
+
+
+\bibitem[Saito and Shapiro(2005)]%
+        {saito2005optimistic}
+\bibfield{author}{\bibinfo{person}{Yasushi Saito} {and} \bibinfo{person}{Marc
+  Shapiro}.} \bibinfo{year}{2005}\natexlab{}.
+\newblock \showarticletitle{Optimistic Replication}.
+\newblock \bibinfo{journal}{\emph{Comput. Surveys}} \bibinfo{volume}{37},
+  \bibinfo{number}{1} (\bibinfo{year}{2005}), \bibinfo{pages}{42--81}.
+\newblock
+\href{https://doi.org/10.1145/1057977.1057980}{doi:\nolinkurl{10.1145/1057977.1057980}}
+
+
+\bibitem[{Seamlock Contributors}(2026)]%
+        {seamlock2026}
+\bibfield{author}{\bibinfo{person}{{Seamlock Contributors}}.}
+  \bibinfo{year}{2026}\natexlab{}.
+\newblock \bibinfo{title}{{Seamlock}: Contract-Aware Coordination Hooks for
+  Coding Agents}.
+\newblock
+\urldef\tempurl%
+\url{https://github.com/lucas-rus/seamlock}
+\showURL{%
+\tempurl}
+\newblock
+\shownote{Version 0.3.4; installed and exercised during our Phase 0
+  reconnaissance. Provides symbol-level contract diffing, a finish gate and an
+  audit trail}.
+
+
+\bibitem[Shapiro et~al\mbox{.}(2011)]%
+        {shapiro2011crdt}
+\bibfield{author}{\bibinfo{person}{Marc Shapiro}, \bibinfo{person}{Nuno
+  Pregui{\c{c}}a}, \bibinfo{person}{Carlos Baquero}, {and}
+  \bibinfo{person}{Marek Zawirski}.} \bibinfo{year}{2011}\natexlab{}.
+\newblock \showarticletitle{Conflict-Free Replicated Data Types}. In
+  \bibinfo{booktitle}{\emph{Stabilization, Safety, and Security of Distributed
+  Systems (SSS)}}. \bibinfo{publisher}{Springer Berlin Heidelberg},
+  \bibinfo{address}{Berlin, Heidelberg}, \bibinfo{pages}{386--400}.
+\newblock
+\href{https://doi.org/10.1007/978-3-642-24550-3_29}{doi:\nolinkurl{10.1007/978-3-642-24550-3_29}}
+
+
+\bibitem[Shen et~al\mbox{.}(2019)]%
+        {shen2019intellimerge}
+\bibfield{author}{\bibinfo{person}{Bo Shen}, \bibinfo{person}{Wei Zhang},
+  \bibinfo{person}{Haiyan Zhao}, \bibinfo{person}{Guangtai Liang},
+  \bibinfo{person}{Zhi Jin}, {and} \bibinfo{person}{Qianxiang Wang}.}
+  \bibinfo{year}{2019}\natexlab{}.
+\newblock \showarticletitle{{IntelliMerge}: A Refactoring-Aware Software
+  Merging Technique}.
+\newblock \bibinfo{journal}{\emph{Proceedings of the ACM on Programming
+  Languages}} \bibinfo{volume}{3}, \bibinfo{number}{OOPSLA}, Article
+  \bibinfo{articleno}{170} (\bibinfo{year}{2019}),
+  \bibinfo{numpages}{28}~pages.
+\newblock
+\href{https://doi.org/10.1145/3360596}{doi:\nolinkurl{10.1145/3360596}}
+
+
+\bibitem[{The Open Group}(2018)]%
+        {posix2018}
+\bibfield{author}{\bibinfo{person}{{The Open Group}}.}
+  \bibinfo{year}{2018}\natexlab{}.
+\newblock \bibinfo{title}{{POSIX.1-2017}: System Interfaces for \texttt{open},
+  \texttt{openat} and \texttt{rename}}.
+\newblock
+\urldef\tempurl%
+\url{https://pubs.opengroup.org/onlinepubs/9699919799/}
+\showURL{%
+\tempurl}
+\newblock
+\shownote{IEEE Std 1003.1-2017}.
+
+
+\bibitem[Thomson et~al\mbox{.}(2012)]%
+        {thomson2012calvin}
+\bibfield{author}{\bibinfo{person}{Alexander Thomson},
+  \bibinfo{person}{Thaddeus Diamond}, \bibinfo{person}{Shu-Chun Weng},
+  \bibinfo{person}{Kun Ren}, \bibinfo{person}{Philip Shao}, {and}
+  \bibinfo{person}{Daniel~J. Abadi}.} \bibinfo{year}{2012}\natexlab{}.
+\newblock \showarticletitle{Calvin: Fast Distributed Transactions for
+  Partitioned Database Systems}. In \bibinfo{booktitle}{\emph{Proceedings of
+  the 2012 ACM SIGMOD International Conference on Management of Data}}.
+  \bibinfo{publisher}{ACM}, \bibinfo{address}{New York, NY, USA},
+  \bibinfo{pages}{1--12}.
+\newblock
+\href{https://doi.org/10.1145/2213836.2213838}{doi:\nolinkurl{10.1145/2213836.2213838}}
+
+
+\bibitem[Wu et~al\mbox{.}(2023)]%
+        {wu2023autogen}
+\bibfield{author}{\bibinfo{person}{Qingyun Wu}, \bibinfo{person}{Gagan Bansal},
+  \bibinfo{person}{Jieyu Zhang}, \bibinfo{person}{Yiran Wu},
+  \bibinfo{person}{Beibin Li}, \bibinfo{person}{Erkang Zhu},
+  \bibinfo{person}{Li Jiang}, \bibinfo{person}{Xiaoyun Zhang},
+  \bibinfo{person}{Shaokun Zhang}, \bibinfo{person}{Jiale Liu},
+  \bibinfo{person}{Ahmed~Hassan Awadallah}, \bibinfo{person}{Ryen~W. White},
+  \bibinfo{person}{Doug Burger}, {and} \bibinfo{person}{Chi Wang}.}
+  \bibinfo{year}{2023}\natexlab{}.
+\newblock \bibinfo{title}{{AutoGen}: Enabling Next-Gen {LLM} Applications via
+  Multi-Agent Conversation}.
+\newblock
+\showeprint[arxiv]{2308.08155}~[cs.AI]
+\urldef\tempurl%
+\url{https://arxiv.org/abs/2308.08155}
+\showURL{%
+\tempurl}
+
+
+\bibitem[Xu et~al\mbox{.}(2026)]%
+        {xu2026agentprs}
+\bibfield{author}{\bibinfo{person}{George Xu}, \bibinfo{person}{Arjun
+  Subramanian}, {and} \bibinfo{person}{Nithilan Karthik}.}
+  \bibinfo{year}{2026}\natexlab{}.
+\newblock \bibinfo{title}{{AI} Agent Pull Requests on {GitHub}: Frequency,
+  Structure, and Merge Conflict Rates}.
+\newblock
+\showeprint[arxiv]{2607.04697}~[cs.SE]
+\urldef\tempurl%
+\url{https://arxiv.org/abs/2607.04697}
+\showURL{%
+\tempurl}
+
+
+\end{thebibliography}

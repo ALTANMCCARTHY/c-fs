@@ -1,0 +1,25 @@
+{
+  "status": "PASS",
+  "checked_at": "2026-12-16T00:56:38+08:00",
+  "archive": "C-fs_Formal_Project_Tree.zip",
+  "zip_bytes": 512248888,
+  "zip_sha256": "d36071e4d87fb1dcfa633ddcf450dd86fa8485f0825d1acbae449875c90a4b2b",
+  "zip_crc_test": "PASS",
+  "archive_entries": 511902,
+  "extracted_files": 511902,
+  "manifest_entries": 511901,
+  "manifest_bytes": 126276102,
+  "manifest_sha256": "a8a2ac5977eab8e19a6c721c3c594a5aa14406ecc0fc1b50f75f9083e293294a",
+  "uncompressed_source_and_result_bytes": 1350900294,
+  "manifest_verification": {
+    "checked_files": 511901,
+    "missing": 0,
+    "sha256_mismatch": 0,
+    "size_mismatch": 0
+  },
+  "scope": "Formal paper project tree plus corresponding source, tests, figure scripts and final result roots. Full independent verification of every MANIFEST.jsonl entry against the extracted tree on 2026-12-16; ZIP CRC tested before extraction.",
+  "notes": [
+    "The archive contains only the formal project tree; the legacy 97-page working-paper project is not included.",
+    "The complete legacy FULL_RESEARCH_ARCHIVE_20261211.zip is not part of this tree."
+  ]
+}

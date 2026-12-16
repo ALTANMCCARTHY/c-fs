@@ -1,0 +1,26 @@
+# C-fs citation metadata
+cff-version: 1.2.0
+message: "If you use C-fs, please cite the paper and this repository."
+title: "C-fs: Zero-Cooperation Write-Time Enforcement for Multi-Agent Software Engineering"
+type: software
+authors:
+  - family-names: Zhao
+    given-names: Jiawei
+year: 2026
+version: "0.66"
+date-released: 2026-12-13
+license: MIT
+repository-code: "https://github.com/Ohalajonse/c-fs"
+keywords:
+  - coding agents
+  - multi-agent software engineering
+  - write-time enforcement
+  - optimistic concurrency control
+  - contract analysis
+abstract: >-
+  C-fs is an unprivileged Linux write-time enforcement layer for parallel coding
+  agents. It intercepts libc-mediated writes with LD_PRELOAD, stages candidates in a
+  copy-on-write shadow, computes incremental symbol-level contract diffs, and refuses
+  covered contract conflicts against live leases before the bytes replace the target.
+  The artifact contains mechanism, systems, and local-process evidence. The
+  pre-registered four-arm LLM-agent evaluation has not been executed.

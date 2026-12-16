@@ -1,0 +1,67 @@
+{
+  "status": "PASS",
+  "checks": {
+    "page_count_18": true,
+    "main_body_15_pages": true,
+    "appendix_2_pages": true,
+    "no_blank_pages": true,
+    "author_metadata": true,
+    "title_metadata": true,
+    "independent_researcher": true,
+    "conclusion_three_paragraphs": true,
+    "conclusion_300_to_400_words": true,
+    "no_banned_stock_phrases": true,
+    "no_raw_sha256_in_main_source": true,
+    "digest_table_present": true,
+    "bibtex_present": true,
+    "all_figures_present": true
+  },
+  "pages": {
+    "total": 18,
+    "main": 15,
+    "references": 1,
+    "appendix": 2
+  },
+  "conclusion": {
+    "paragraphs": 3,
+    "words": 325
+  },
+  "banned_phrase_matches": [],
+  "main_source_sha256_matches": [],
+  "manual_visual_review": {
+    "status": "reviewed_after_correction",
+    "coverage": "author block, coverage/concurrency figures, latency and four-arm pages, conclusion, references, appendix",
+    "corrections": [
+      "removed figure-label collisions",
+      "removed deferred-float blank space",
+      "restored digest table",
+      "split long BibTeX lines"
+    ]
+  },
+  "artifacts": {
+    "main.pdf": {
+      "bytes": 2000409,
+      "sha256": "633df5d1e0c33ac7e824f1859a6c7c1a4c60bed77a6b756a9cfad7f4b8cb4b4e"
+    },
+    "main.tex": {
+      "bytes": 76504,
+      "sha256": "4de66a771526cc3fa6a1738b5ba97553b7137258125f8f9a31bfed7d09d04345"
+    },
+    "references.bib": {
+      "bytes": 9362,
+      "sha256": "91ac5798208e4c127db1bb2b87d0e300546a521fde01389acb6194091b36941f"
+    },
+    "make_figures.py": {
+      "bytes": 15962,
+      "sha256": "13fd2cec0021912f033a5e2dd3d205fa71eb59f9e0a32ed8f02e58c2b020d82c"
+    },
+    "figures/figure_data.csv": {
+      "bytes": 2545,
+      "sha256": "65ab45743fd453d58001ff4ad984b22f1d4088119cac3260385f06e5cf288fde"
+    },
+    "figures/figure_provenance.json": {
+      "bytes": 1388,
+      "sha256": "48698f28a4f485331d24dcbb4f0f26485be106585438c9c46fd0d944387a0201"
+    }
+  }
+}

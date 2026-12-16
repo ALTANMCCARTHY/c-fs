@@ -1,0 +1,35 @@
+{
+  "paper": "C-fs formal paper",
+  "source_manuscript": "../main.tex (v0.66)",
+  "experiment_rerun": false,
+  "transformations": [
+    "selected frozen summary values; no interpolation",
+    "latency panels kept as separate measurement rounds",
+    "Fig. 4(c) plots schedule-derived stale fraction (N-1)/(N+1) and pinned-writer attempt bound N",
+    "Fig. 6(b) displays the reported approximate 249-251 ms range for every normal arm, not fabricated per-arm point estimates"
+  ],
+  "raw_result_roots": [
+    "../../experiments/results/write_paths_symbol_api/coverage.json",
+    "../../experiments/results/nonopen_alias/formal/",
+    "../../experiments/results/adversarial/stress/stress.json",
+    "../../experiments/results/retry_matrix/summary.json",
+    "../../experiments/results/indexed_leases/indexed_leases.json",
+    "../../experiments/results/ast_cost/summary.json",
+    "../../experiments/results/persistent_symbol/benchmark/",
+    "../../experiments/results/refmap_registration/formal/",
+    "../../experiments/results/verdict_audit_append/benchmark/",
+    "../../experiments/results/confirmatory_runner/",
+    "../../experiments/results/live_agent_integration/"
+  ],
+  "palette": {
+    "blue": "#0072B2",
+    "green": "#009E73",
+    "orange": "#E69F00",
+    "red": "#D55E00",
+    "gray": "#666666"
+  },
+  "software": {
+    "python": "3.12.11",
+    "matplotlib": "3.11.0"
+  }
+}

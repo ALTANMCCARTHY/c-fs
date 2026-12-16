@@ -1,0 +1,19 @@
+{
+  "agent_cmd_a": "kimi --work {work} --prompt {prompt}",
+  "agent_cmd_b": "claude --work {work} --prompt {prompt}",
+  "arms": [
+    "baseline",
+    "seamlock",
+    "cfs"
+  ],
+  "repeats": 3,
+  "tasks": [
+    {
+      "task_id": "example-001",
+      "repo_path": "/abs/path/to/repo",
+      "kind": "contract_conflict",
+      "prompt_a": "Extend the public API ...",
+      "prompt_b": "Change the same API ..."
+    }
+  ]
+}
