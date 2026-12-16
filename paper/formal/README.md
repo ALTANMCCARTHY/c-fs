@@ -22,8 +22,13 @@ Requirements: Python 3 with Matplotlib and PyMuPDF, plus a TeX installation with
 
 The script rebuilds the figures, compiles the manuscript and bibliography, writes PDF metadata, and reruns validation. The supplied `acmart.cls` and `ACM-Reference-Format.bst` make the template self-contained.
 
-## Publication placeholders
+The checked-in PDF was built with the `acmart` fallback (Computer Modern) fonts: the recorded
+build environment did not provide the optional `libertine`, `zi4`, and `newtxmath` packages.
+A TeX installation that includes those packages will select Libertine instead, which may
+change pagination; the page-count checks in `validate_pdf.py` match the fallback layout.
 
-The contact email is set to `15001328501@163.com`. Replace the Artifact/GitHub URLs and arXiv identifier before public distribution. The paper deliberately reports no real-LLM-agent CIR, Delta, Pi, Pi_obs, throughput, latency, or token outcomes. Mechanism, algorithm-level, and local-process adapter evidence remain separately labelled.
+## Publication metadata
+
+The Artifact, Source, and contact links are finalized in the paper and repository (`https://github.com/Ohalajonse/c-fs` and its `v0.66` release); this release uses no arXiv identifier. The contact email is `15001328501@163.com`. The paper deliberately reports no real-LLM-agent CIR, Delta, Pi, Pi_obs, throughput, latency, or token outcomes. Mechanism, algorithm-level, and local-process adapter evidence remain separately labelled.
 
 The original 97-page working paper is not overwritten by this project.

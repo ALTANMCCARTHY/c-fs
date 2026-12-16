@@ -306,7 +306,7 @@ provenance = {
     ],
     "raw_result_roots": [
         "../../experiments/results/write_paths_symbol_api/coverage.json",
-        "../../experiments/results/nonopen_alias/formal/",
+        "../../experiments/results/lease_nonopen_overlap_ttl_alias/",
         "../../experiments/results/adversarial/stress/stress.json",
         "../../experiments/results/retry_matrix/summary.json",
         "../../experiments/results/indexed_leases/indexed_leases.json",
@@ -315,7 +315,8 @@ provenance = {
         "../../experiments/results/refmap_registration/formal/",
         "../../experiments/results/verdict_audit_append/benchmark/",
         "../../experiments/results/confirmatory_runner/",
-        "../../experiments/results/live_agent_integration/"
+        "../../experiments/results/agent_channel_live/",
+        "../../experiments/results/agent_channel_cd_adversarial/"
     ],
     "palette": {"blue": BLUE, "green": GREEN, "orange": ORANGE, "red": RED, "gray": GRAY},
     "software": {"python": __import__("sys").version.split()[0], "matplotlib": mpl.__version__},

@@ -40,28 +40,28 @@
   },
   "artifacts": {
     "main.pdf": {
-      "bytes": 2000409,
-      "sha256": "633df5d1e0c33ac7e824f1859a6c7c1a4c60bed77a6b756a9cfad7f4b8cb4b4e"
+      "bytes": 597720,
+      "sha256": "4481687e69609116334e79a0e72984859a35d8335b1fc1267c0f035716b159bd"
     },
     "main.tex": {
-      "bytes": 76504,
-      "sha256": "4de66a771526cc3fa6a1738b5ba97553b7137258125f8f9a31bfed7d09d04345"
+      "bytes": 76702,
+      "sha256": "bebacafca83564257eb67ab64adc563daf691e8088096a32cfd8b3e5add7114b"
     },
     "references.bib": {
       "bytes": 9362,
       "sha256": "91ac5798208e4c127db1bb2b87d0e300546a521fde01389acb6194091b36941f"
     },
     "make_figures.py": {
-      "bytes": 15962,
-      "sha256": "13fd2cec0021912f033a5e2dd3d205fa71eb59f9e0a32ed8f02e58c2b020d82c"
+      "bytes": 16036,
+      "sha256": "20ed8c5ebdd5c66f3a1d85774053d024bcfcc3e1b96e2954485bb9c48c5e017d"
     },
     "figures/figure_data.csv": {
       "bytes": 2545,
       "sha256": "65ab45743fd453d58001ff4ad984b22f1d4088119cac3260385f06e5cf288fde"
     },
     "figures/figure_provenance.json": {
-      "bytes": 1388,
-      "sha256": "48698f28a4f485331d24dcbb4f0f26485be106585438c9c46fd0d944387a0201"
+      "bytes": 1494,
+      "sha256": "339ace526b9f9bd9f0cc716ae51f307120079b296542ee083b8d6794cd61a409"
     }
   }
 }

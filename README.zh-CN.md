@@ -2,7 +2,7 @@
 
 **面向多 Agent 软件工程的零配合写时强制**
 
-[English README](README.md) · [论文 PDF](paper/formal/main.pdf) · [完整项目树](https://github.com/Ohalajonse/c-fs/releases) · [复现说明](ARTIFACT.md)
+[English README](README.md) · [论文 PDF](paper/formal/main.pdf) · [完整项目树](https://github.com/Ohalajonse/c-fs/releases/tag/v0.66) · [复现说明](ARTIFACT.md)
 
 > **发布状态：** 本仓库是 18 页正式稿对应的代码优先版本。包含全部 511,489 个结果文件的完整冻结项目树（约 1.35 GB）作为 `C-fs_Formal_Project_Tree.zip` 单独发布，见 [ARTIFACT.md](ARTIFACT.md)。预注册的真实 LLM Agent 四臂评估尚未执行，因此没有报告 CIR、Δ、Π、Π_obs、延迟、吞吐或 token 等 Agent 级结果。
 
@@ -80,7 +80,7 @@ cd paper/formal
   title        = {{C-fs}: Zero-Cooperation Write-Time Enforcement for Multi-Agent Software Engineering},
   year         = {2026},
   howpublished = {Preprint},
-  note         = {Independent Researcher. Code and artifact: Ohalajonse/c-fs and https://github.com/Ohalajonse/c-fs/releases}
+  note         = {Independent Researcher. Code and artifact: Ohalajonse/c-fs and https://github.com/Ohalajonse/c-fs/releases/tag/v0.66}
 }
 ```
 

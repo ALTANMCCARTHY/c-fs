@@ -2,7 +2,7 @@
 
 **Zero-Cooperation Write-Time Enforcement for Multi-Agent Software Engineering**
 
-[Paper (PDF)](paper/formal/main.pdf) · [Complete project tree](https://github.com/Ohalajonse/c-fs/releases) · [Reproducibility](ARTIFACT.md) · [Citation](#citation)
+[Paper (PDF)](paper/formal/main.pdf) · [Complete project tree](https://github.com/Ohalajonse/c-fs/releases/tag/v0.66) · [Reproducibility](ARTIFACT.md) · [Citation](#citation)
 
 > **Release status.** This repository is the code-first GitHub release for the 18-page formal
 > manuscript. The complete frozen project tree — including all 511,489 result files and
@@ -123,7 +123,7 @@ unexpected final hash stops admission to a summary table.
   title        = {{C-fs}: Zero-Cooperation Write-Time Enforcement for Multi-Agent Software Engineering},
   year         = {2026},
   howpublished = {Preprint},
-  note         = {Independent Researcher. Code and artifact: Ohalajonse/c-fs and https://github.com/Ohalajonse/c-fs/releases}
+  note         = {Independent Researcher. Code and artifact: Ohalajonse/c-fs and https://github.com/Ohalajonse/c-fs/releases/tag/v0.66}
 }
 ```
 

@@ -8,7 +8,7 @@ Software Engineering** (18-page formal paper, 2026-12-13).
 | Distribution | Contents | Where |
 |---|---|---|
 | GitHub repository (this repository) | Code, tests, scripts, manuscript sources/PDF, figure sources/data, documentation, `PATH_MAP.json`, `PACKAGE_CONTENTS.json` | this repository |
-| Frozen formal project tree | All formal-tree code, tests, scripts, manuscript, figure sources/data and configuration, plus `experiments/results/` (511,489 files) and `MANIFEST.jsonl` | `C-fs_Formal_Project_Tree.zip`, [https://github.com/Ohalajonse/c-fs/releases](https://github.com/Ohalajonse/c-fs/releases) |
+| Frozen formal project tree | All formal-tree code, tests, scripts, manuscript, figure sources/data and configuration, plus `experiments/results/` (511,489 files) and `MANIFEST.jsonl` | `C-fs_Formal_Project_Tree.zip`, [release v0.66](https://github.com/Ohalajonse/c-fs/releases/tag/v0.66) |
 
 The frozen zip is 512,248,888 bytes with SHA-256
 `d36071e4d87fb1dcfa633ddcf450dd86fa8485f0825d1acbae449875c90a4b2b`. It contains

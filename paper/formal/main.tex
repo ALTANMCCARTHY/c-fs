@@ -41,7 +41,7 @@
 \author{Jiawei Zhao}
 \affiliation[obeypunctuation=true]{\institution{Independent Researcher}\city{}\country{}}
 \email{15001328501@163.com}
-\authornote{Artifact: \url{https://example.org/cfs-artifact-placeholder}. Source: \url{https://github.com/example/cfs-placeholder}.}
+\authornote{Artifact: \url{https://github.com/Ohalajonse/c-fs/releases/tag/v0.66}. Source: \url{https://github.com/Ohalajonse/c-fs}.}
 
 \begin{document}
 
@@ -552,11 +552,11 @@ The four-arm framework turns these mechanism results into a research method for 
 \subsection{Artifact layout and execution}
 The artifact separates the C interposition library, lease and differ code, persistent services, deterministic controllers, frozen raw outputs, audit implementations, figure scripts, and manuscript sources. The original working paper remains unchanged; this formal version lives in \code{paper/formal/}. Experiments require Linux, GNU11, Python 3, and the recorded local filesystem. They do not require root, Docker, model credentials, or browser state.
 
-The main reproduction sequence is: rebuild the C variants with the recorded GNU11 flags; run the focused unit/integration suite; verify the raw-output guards; execute only the selected frozen matrix into a new result directory; run the independent disk auditor; rebuild figures from retained summaries; compile the paper with \code{pdflatex} and \code{bibtex}. Nonempty formal result directories are never overwritten. A missing raw record or an unexpected final hash stops admission to a summary table.
+The main reproduction sequence is: rebuild the C variants with the recorded GNU11 flags; run the focused unit/integration suite; verify the raw-output guards; execute only the selected frozen matrix into a new result directory; run the independent disk auditor; rebuild figures from retained summaries; compile the paper with \code{pdflatex} and \code{bibtex}. Nonempty formal result directories are never overwritten. A missing raw record or an unexpected final hash stops admission to a summary table. The artifact root provides \code{PATH_MAP.json} for compact result paths; the complete result tree with \code{MANIFEST.jsonl} is distributed in \code{C-fs_Formal_Project_Tree.zip} with the release.
 
 \begin{table}[H]
 \centering
-\caption{Artifact map. Paths are relative to the research project root; public artifact and GitHub URLs remain publication placeholders.}
+\caption{Artifact map. Paths are relative to the research project root.}
 \label{tab:artifact-map}
 \scriptsize
 \begin{tabular}{@{}L{0.22\columnwidth}L{0.54\columnwidth}@{}}
@@ -571,7 +571,7 @@ Four-arm runner & \code{experiments/confirmatory_runner.py}, \code{experiments/a
 Formal paper & \code{paper/formal/main.tex}, \code{main.pdf} \\
 Figure source/data & \code{paper/formal/make_figures.py}, \code{figures/figure_data.csv} \\
 Reading and decisions & \code{READING_LEDGER_20261211.md}, \code{RESEARCH_METHODS_AND_DECISIONS_20261211.md} \\
-Complete frozen archive & \code{FULL_RESEARCH_ARCHIVE_20261211.zip} plus split volumes and receipt \\
+Complete project tree & \code{C-fs_Formal_Project_Tree.zip} (artifact release) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -585,11 +585,13 @@ Complete frozen archive & \code{FULL_RESEARCH_ARCHIVE_20261211.zip} plus split v
             Write-Time Enforcement
             for Multi-Agent Software Engineering},
   year   = {2026},
-  howpublished = {arXiv preprint arXiv:XXXX.XXXXX},
+  howpublished = {Preprint},
   note   = {Independent Researcher.
-            Artifact: [artifact URL]}
+            Code: https://github.com/Ohalajonse/c-fs}
 }
 \end{verbatim}
+
+The artifact is available at \url{https://github.com/Ohalajonse/c-fs/releases/tag/v0.66}.
 
 \subsection{Consolidated evidence index}
 Table~\ref{tab:evidence-index} replaces the working paper's version-by-version chronology with links from each scientific claim to its raw evidence. Raw outputs retain their original seeds, configurations, result paths, and failure directories. The formal manuscript selects summaries but does not alter those records.

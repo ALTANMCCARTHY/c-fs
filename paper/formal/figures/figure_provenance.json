@@ -10,7 +10,7 @@
   ],
   "raw_result_roots": [
     "../../experiments/results/write_paths_symbol_api/coverage.json",
-    "../../experiments/results/nonopen_alias/formal/",
+    "../../experiments/results/lease_nonopen_overlap_ttl_alias/",
     "../../experiments/results/adversarial/stress/stress.json",
     "../../experiments/results/retry_matrix/summary.json",
     "../../experiments/results/indexed_leases/indexed_leases.json",
@@ -19,7 +19,8 @@
     "../../experiments/results/refmap_registration/formal/",
     "../../experiments/results/verdict_audit_append/benchmark/",
     "../../experiments/results/confirmatory_runner/",
-    "../../experiments/results/live_agent_integration/"
+    "../../experiments/results/agent_channel_live/",
+    "../../experiments/results/agent_channel_cd_adversarial/"
   ],
   "palette": {
     "blue": "#0072B2",
@@ -29,7 +30,7 @@
     "gray": "#666666"
   },
   "software": {
-    "python": "3.12.11",
-    "matplotlib": "3.11.0"
+    "python": "3.12.14",
+    "matplotlib": "3.11.2"
   }
 }
