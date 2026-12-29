@@ -1,5 +1,5 @@
 # C-fs
-
+#[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25745357.svg)](https://doi.org/10.5281/zenodo.25745357)
 **Zero-Cooperation Write-Time Enforcement for Multi-Agent Software Engineering**
 
 [Paper (PDF)](paper/formal/main.pdf) · [Complete project tree](https://github.com/Ohalajonse/c-fs/releases/tag/v0.66) · [Reproducibility](ARTIFACT.md) · [Citation](#citation)
